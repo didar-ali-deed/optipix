@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /health
+Disallow: /docs
+Disallow: /openapi.json
 
 Sitemap: https://optipix-three.vercel.app/sitemap.xml
