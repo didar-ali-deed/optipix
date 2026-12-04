@@ -1,10 +1,9 @@
-from fastapi import Depends, FastAPI, Request
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
-from app.routers import health
-from app.utils.rate_limiter import rate_limiter
+from app.routers import batch, compressor, converter, cropper, health, resizer
 
 settings = get_settings()
 
@@ -16,7 +15,6 @@ app = FastAPI(
     redoc_url="/redoc",
 )
 
-# Strict CORS allowing only configured frontend domains (Vercel + Custom Domains)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
@@ -54,6 +52,8 @@ async def global_exception_handler(request: Request, exc: Exception):
 
 
 app.include_router(health.router)
-
-# Stage 2 routers will be registered directly below:
-# from app.routers import compressor, resizer, converter, cropper, batch
+app.include_router(compressor.router)
+app.include_router(resizer.router)
+app.include_router(converter.router)
+app.include_router(cropper.router)
+app.include_router(batch.router)
