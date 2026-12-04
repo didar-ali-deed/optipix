@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PNG to WebP Converter — Keep Transparency at 70% Smaller Size | OptiPix</title>
+  <meta name="description" content="Convert transparent PNG graphics, logos, and UI icons to WebP online while preserving full RGBA alpha channels." />
+  <link rel="canonical" href="https://optipix.vercel.app/png-to-webp" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="PNG to WebP Converter — Keep Transparency at 70% Smaller Size | OptiPix" />
+  <meta property="og:description" content="Convert transparent PNG graphics, logos, and UI icons to WebP online while preserving full RGBA alpha channels." />
+  <meta property="og:url" content="https://optipix.vercel.app/png-to-webp" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: "class" };</script>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script src="https://unpkg.com/lucide@latest" defer></script>
+  <script src="/config.js"></script>
+  <script src="/js/api.js" defer></script>
+  <script src="/js/ui.js" defer></script>
+  <script src="/js/studio.js" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://optipix.vercel.app/" },
+          { "@type": "ListItem", "position": 2, "name": "PNG to WebP Converter", "item": "https://optipix.vercel.app/png-to-webp" }
+        ]
+      },
+      {
+        "@type": "WebApplication",
+        "name": "PNG to WebP Converter — OptiPix",
+        "url": "https://optipix.vercel.app/png-to-webp",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "All",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    ]
+  }
+  </script>
+</head>
+<body class="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-white/85 dark:bg-slate-950/85 border-b border-slate-200 dark:border-slate-800">
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between" aria-label="Main Navigation">
+      <a href="/" class="flex items-center gap-2.5 font-extrabold text-xl">
+        <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-cyan-500 flex items-center justify-center text-white">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+        </span>
+        <span>Opti<span class="text-orange-500">Pix</span></span>
+      </a>
+      <div class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
+        <a href="/compress-image" class="hover:text-orange-500">Compress</a>
+        <a href="/resize-image" class="hover:text-orange-500">Resize</a>
+        <a href="/jpg-to-webp" class="hover:text-orange-500">JPG to WebP</a>
+        <a href="/png-to-webp" class="hover:text-orange-500">PNG to WebP</a>
+        <a href="/crop-image" class="hover:text-orange-500">Crop</a>
+        <a href="/image-converter" class="hover:text-orange-500">Converter</a>
+      </div>
+      <button type="button" data-theme-toggle aria-label="Toggle theme" class="p-2 rounded-xl border border-slate-200 dark:border-slate-800">
+        <i data-lucide="sun-moon" class="w-5 h-5"></i>
+      </button>
+    </nav>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <!-- Breadcrumbs -->
+    <nav aria-label="Breadcrumb" class="text-xs text-slate-500 dark:text-slate-400 mb-6 flex items-center gap-2">
+      <a href="/" class="hover:text-orange-500">Home</a>
+      <span>/</span>
+      <span class="font-semibold text-slate-800 dark:text-slate-200">PNG to WebP Converter</span>
+    </nav>
+
+    <div class="text-center max-w-3xl mx-auto mb-10">
+      <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight">PNG to WebP Converter</h1>
+      <p class="mt-3 text-base sm:text-lg text-slate-600 dark:text-slate-300">Convert lossless or lossy PNG graphics to WebP without losing transparent backgrounds.</p>
+    </div>
+
+    <div id="dropzone" class="max-w-4xl mx-auto rounded-3xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 p-8 sm:p-12 text-center cursor-pointer hover:border-orange-500 transition">
+      <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple class="hidden" />
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-orange-500 to-cyan-500 text-white flex items-center justify-center shadow-md mb-4">
+        <i data-lucide="upload-cloud" class="w-7 h-7"></i>
+      </div>
+      <h2 class="text-lg font-bold">Drop images here or click to select</h2>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">JPG, PNG, WebP, AVIF • Zero permanent storage</p>
+      <button type="button" onclick="document.getElementById('file-input').click()" class="mt-4 px-5 py-2.5 rounded-xl font-semibold text-white bg-orange-500 hover:bg-orange-600 transition">
+        Choose Files
+      </button>
+    </div>
+
+    <div id="studio-workspace" class="hidden max-w-6xl mx-auto mt-10 grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div class="lg:col-span-8 space-y-5">
+        <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+          <div class="flex flex-wrap justify-between gap-2 pb-3 mb-3 border-b border-slate-200 dark:border-slate-800 text-xs font-medium">
+            <span id="selected-count" class="px-2.5 py-1 rounded-md bg-cyan-500/10 text-cyan-600 dark:text-cyan-400">1 image ready</span>
+            <div class="flex gap-3 text-slate-500">
+              <span>Input: <strong id="original-dimensions" class="text-slate-800 dark:text-slate-200">—</strong></span>
+              <span>Output: <strong id="output-dimensions" class="text-slate-800 dark:text-slate-200">—</strong></span>
+            </div>
+          </div>
+            <div id="compare-viewer" class="compare-container checkerboard rounded-xl h-80 sm:h-96 w-full flex items-center justify-center">
+              <img id="compare-after-img" alt="Processed result preview" class="max-h-full max-w-full object-contain pointer-events-none" />
+              <div class="compare-overlay flex items-center justify-center" style="clip-path: inset(0 50% 0 0);">
+                <img id="compare-before-img" alt="Original uploaded image" class="max-h-full max-w-full object-contain pointer-events-none" />
+              </div>
+              <div class="compare-divider" style="left: 50%;">
+                <div class="compare-handle"><i data-lucide="move-horizontal" class="w-4 h-4"></i></div>
+              </div>
+              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-md text-xs font-bold bg-slate-900/75 text-white">Original</span>
+              <span class="absolute top-3 right-3 px-2.5 py-1 rounded-md text-xs font-bold bg-orange-500/90 text-white">Result</span>
+            </div>
+          <div class="grid grid-cols-3 gap-3 mt-4 text-center">
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+              <p class="text-xs text-slate-500">Original</p>
+              <p id="stat-original-size" class="text-base font-bold mt-0.5">—</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+              <p class="text-xs text-slate-500">Processed</p>
+              <p id="stat-processed-size" class="text-base font-bold text-cyan-600 dark:text-cyan-400 mt-0.5">—</p>
+            </div>
+            <div class="p-3 rounded-xl bg-orange-500/10">
+              <p class="text-xs text-orange-600 dark:text-orange-400">Saved</p>
+              <p id="stat-saved-percent" class="text-base font-extrabold text-orange-600 dark:text-orange-400 mt-0.5">—</p>
+            </div>
+          </div>
+        </div>
+        <div id="progress-wrapper" class="hidden rounded-xl bg-slate-100 dark:bg-slate-900 p-3">
+          <span id="progress-text" class="text-xs font-medium block mb-1">Processing...</span>
+          <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-orange-500 to-cyan-500" style="width: 0%;"></div>
+          </div>
+        </div>
+        <div id="file-queue-list" class="space-y-2.5"></div>
+      </div>
+
+      <aside class="lg:col-span-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm h-fit space-y-5">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-lg">Tool Settings</h3>
+          <button id="clear-btn" type="button" class="text-xs text-slate-500 hover:text-rose-500">Reset</button>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-sm font-medium mb-2">
+            <label for="quality-slider">Quality</label>
+            <span id="quality-value" class="font-bold text-orange-500">85%</span>
+          </div>
+          <input id="quality-slider" type="range" min="10" max="100" value="85" class="w-full" />
+        </div>
+        <div>
+          <label for="format-select" class="block text-sm font-medium mb-1.5">Target Format</label>
+          <select id="format-select" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm">
+            <option value="AUTO">Keep Original</option>
+            <option value="WEBP">WebP</option>
+            <option value="JPEG">JPEG / JPG</option>
+            <option value="PNG">PNG</option>
+            <option value="AVIF">AVIF</option>
+          </select>
+        </div>
+        <label class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 cursor-pointer">
+          <span class="text-sm font-semibold">Lossless Mode</span>
+          <input id="lossless-toggle" type="checkbox" class="w-4 h-4 accent-orange-500" />
+        </label>
+        <div class="space-y-2.5 pt-2">
+          <button id="process-btn" type="button" class="w-full py-3 px-4 rounded-xl font-bold text-white bg-orange-500 hover:bg-orange-600 transition">Process Image</button>
+          <button id="download-primary-btn" type="button" class="hidden w-full py-3 px-4 rounded-xl font-bold text-white bg-cyan-600 hover:bg-cyan-700 transition">Download Result</button>
+          <button id="download-all-btn" type="button" class="hidden w-full py-3 px-4 rounded-xl font-bold border-2 border-orange-500 text-orange-600 dark:text-orange-400 transition">Download All (ZIP)</button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Original Educational Content & Related Tools -->
+    <article class="max-w-4xl mx-auto mt-16 p-8 rounded-3xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
+      <h2 class="text-2xl font-extrabold">Preserving Alpha Transparency in WebP</h2>
+      <p class="mt-3 text-slate-600 dark:text-slate-300 leading-relaxed">Unlike JPEG, WebP natively supports an 8-bit alpha transparency channel compressed with predictive filtering. Converting UI assets, product cutouts, and logos from PNG to WebP often cuts bandwidth by more than half.</p>
+      <div class="mt-6 pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-2 text-xs font-semibold">
+        <span class="text-slate-400 py-1">Related tools:</span>
+        <a href="/compress-image" class="px-3 py-1 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-orange-500">Image Compressor</a>
+        <a href="/resize-image" class="px-3 py-1 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-orange-500">Image Resizer</a>
+        <a href="/jpg-to-webp" class="px-3 py-1 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-orange-500">JPG to WebP</a>
+        <a href="/png-to-webp" class="px-3 py-1 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-orange-500">PNG to WebP</a>
+        <a href="/webp-to-png" class="px-3 py-1 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-orange-500">WebP to PNG</a>
+        <a href="/crop-image" class="px-3 py-1 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-orange-500">Crop Image</a>
+        <a href="/social-media-resizer" class="px-3 py-1 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-orange-500">Social Resizer</a>
+      </div>
+    </article>
+  </main>
+
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-8 mt-16 text-center text-xs text-slate-500">
+    OptiPix — Free Online Image Optimization Suite • Zero File Retention
+  </footer>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      window.OptiPixStudio.init({ mode: "convert", defaultFormat: "WEBP" });
+    });
+  </script>
+</body>
+</html>

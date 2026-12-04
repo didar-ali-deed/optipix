@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+ <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+ <title>OptiPix — Free Online Image Compressor, Resizer & WebP Converter</title>
+ <meta name="description"
+  content="Compress JPG, PNG, WebP, and AVIF images online up to 85% smaller without visible quality loss. Free bulk image optimizer, resizer, and format converter with zero data retention." />
+ <link rel="canonical" href="https://optipix.vercel.app/" />
+
+ <!-- Open Graph & Twitter Cards -->
+ <meta property="og:type" content="website" />
+ <meta property="og:title" content="OptiPix — Free Online Image Compressor & Optimizer" />
+ <meta property="og:description"
+  content="Shrink JPG, PNG, WebP, and AVIF files instantly with live before-and-after quality comparison and bulk ZIP downloads." />
+ <meta property="og:url" content="https://optipix.vercel.app/" />
+ <meta name="twitter:card" content="summary_large_image" />
+ <meta name="twitter:title" content="OptiPix — Free Image Compressor & Resizer" />
+ <meta name="twitter:description"
+  content="Professional-grade image optimization for web developers, designers, and creators." />
+
+ <script src="https://cdn.tailwindcss.com"></script>
+ <script>
+  tailwind.config = {
+   darkMode: "class",
+   theme: {
+    extend: {
+     colors: {
+      brand: {orange: "#f97316", cyan: "#06b6d4"}
+     }
+    }
+   }
+  };
+ </script>
+ <link rel="stylesheet" href="/css/styles.css" />
+ <script src="https://unpkg.com/lucide@latest" defer></script>
+ <script src="/config.js"></script>
+ <script src="/js/api.js" defer></script>
+ <script src="/js/ui.js" defer></script>
+ <script src="/js/studio.js" defer></script>
+
+ <!-- Structured Data: Organization, WebApplication & FAQPage -->
+ <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "name": "OptiPix",
+        "url": "https://optipix.vercel.app/",
+        "description": "Free online image compression, resizing, and next-gen format conversion suite."
+      },
+      {
+        "@type": "WebApplication",
+        "name": "OptiPix Image Compressor & Optimizer",
+        "url": "https://optipix.vercel.app/",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "All",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Are my uploaded images stored on your servers?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. All images are processed in ephemeral memory and temporary files are deleted immediately after your download stream completes."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which image formats does OptiPix support?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "OptiPix supports JPEG/JPG, PNG (with full alpha transparency), WebP, and AVIF compression, resizing, and conversion."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I compress multiple images at once?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Drop up to 15 images simultaneously to compress or convert them in bulk and download every file in a single ZIP archive."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+
+<body class="bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors">
+
+ <!-- Navigation Bar -->
+ <header
+  class="sticky top-0 z-40 backdrop-blur-md bg-white/85 dark:bg-slate-950/85 border-b border-slate-200/80 dark:border-slate-800">
+  <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between"
+   aria-label="Main Navigation">
+   <a href="/" class="flex items-center gap-2.5 font-extrabold text-xl tracking-tight">
+    <span
+     class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-cyan-500 flex items-center justify-center text-white shadow-md">
+     <i data-lucide="sparkles" class="w-5 h-5"></i>
+    </span>
+    <span>Opti<span class="text-orange-500">Pix</span></span>
+   </a>
+
+   <div class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
+    <a href="/compress-image" class="hover:text-orange-500 transition">Compress</a>
+    <a href="/resize-image" class="hover:text-orange-500 transition">Resize</a>
+    <a href="/image-converter" class="hover:text-orange-500 transition">Convert</a>
+    <a href="/crop-image" class="hover:text-orange-500 transition">Crop</a>
+    <a href="/social-media-resizer" class="hover:text-orange-500 transition">Social Presets</a>
+   </div>
+
+   <div class="flex items-center gap-3">
+    <span
+     class="hidden sm:inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+     <span id="engine-status-dot" class="inline-block w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+     <span>Engine</span>
+    </span>
+    <button type="button" data-theme-toggle aria-label="Toggle color theme"
+     class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-900 transition">
+     <i data-lucide="sun-moon" class="w-5 h-5"></i>
+    </button>
+    <button id="mobile-menu-btn" type="button" aria-label="Open menu"
+     class="md:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-800">
+     <i data-lucide="menu" class="w-5 h-5"></i>
+    </button>
+   </div>
+  </nav>
+
+  <div id="mobile-menu"
+   class="hidden md:hidden px-4 pb-4 space-y-2 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-sm font-medium">
+   <a href="/compress-image" class="block py-2 hover:text-orange-500">Compress Image</a>
+   <a href="/resize-image" class="block py-2 hover:text-orange-500">Resize Image</a>
+   <a href="/jpg-to-webp" class="block py-2 hover:text-orange-500">JPG to WebP</a>
+   <a href="/png-to-webp" class="block py-2 hover:text-orange-500">PNG to WebP</a>
+   <a href="/webp-to-png" class="block py-2 hover:text-orange-500">WebP to PNG</a>
+   <a href="/crop-image" class="block py-2 hover:text-orange-500">Crop Image</a>
+   <a href="/image-converter" class="block py-2 hover:text-orange-500">Format Converter</a>
+   <a href="/social-media-resizer" class="block py-2 hover:text-orange-500">Social Media Resizer</a>
+  </div>
+ </header>
+
+ <main>
+  <!-- Hero & Interactive Compressor Studio -->
+  <section class="relative pt-12 pb-16 sm:pt-16 sm:pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+   <div class="text-center max-w-3xl mx-auto mb-10">
+    <span
+     class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-semibold bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/20 mb-4">
+     100% Free • No Watermarks • Zero File Retention
+    </span>
+    <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">
+     Smart <span class="bg-gradient-to-r from-orange-500 to-cyan-500 bg-clip-text text-transparent">Image
+      Compression</span> &amp; Optimization
+    </h1>
+    <p class="mt-4 text-base sm:text-lg text-slate-600 dark:text-slate-300">
+     Shrink JPG, PNG, WebP, and AVIF images by up to 85% while preserving crisp visual detail. Compare before and after
+     in real time or optimize batches in one click.
+    </p>
+   </div>
+
+   <!-- Drag & Drop Zone -->
+   <div id="dropzone"
+    class="max-w-4xl mx-auto rounded-3xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 p-8 sm:p-12 text-center cursor-pointer transition hover:border-orange-500 shadow-sm">
+    <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple class="hidden" />
+    <div
+     class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-orange-500 to-cyan-500 text-white flex items-center justify-center shadow-lg mb-4">
+     <i data-lucide="upload-cloud" class="w-8 h-8"></i>
+    </div>
+    <h2 class="text-xl font-bold">Drop your images here, or click to browse</h2>
+    <p class="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
+     Supports JPG, PNG, WebP, and AVIF • Up to 15 images per batch (15 MB max per file)
+    </p>
+    <button type="button" onclick="document.getElementById('file-input').click()"
+     class="mt-5 inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-white bg-orange-500 hover:bg-orange-600 shadow-md shadow-orange-500/20 transition">
+     <i data-lucide="folder-open" class="w-4 h-4"></i>
+     Select Images
+    </button>
+   </div>
+
+   <!-- Interactive Studio Workspace (Revealed on upload) -->
+   <div id="studio-workspace" class="hidden max-w-6xl mx-auto mt-10 grid grid-cols-1 lg:grid-cols-12 gap-8">
+    <!-- Preview & Before/After Comparison -->
+    <div class="lg:col-span-8 space-y-5">
+     <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+      <div
+       class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200 dark:border-slate-800 text-xs font-medium">
+       <span id="selected-count" class="px-2.5 py-1 rounded-md bg-cyan-500/10 text-cyan-600 dark:text-cyan-400">1 image
+        ready</span>
+       <div class="flex items-center gap-3 text-slate-500 dark:text-slate-400">
+        <span>Input: <strong id="original-dimensions" class="text-slate-800 dark:text-slate-200">—</strong></span>
+        <span>Output: <strong id="output-dimensions" class="text-slate-800 dark:text-slate-200">—</strong></span>
+       </div>
+      </div>
+
+      <!-- Interactive Split Comparison Slider -->
+      <div id="compare-viewer"
+       class="compare-container checkerboard rounded-xl h-80 sm:h-96 w-full flex items-center justify-center">
+       <img id="compare-after-img" alt="Optimized image preview"
+        class="max-h-full max-w-full object-contain pointer-events-none" />
+       <div class="compare-overlay flex items-center justify-center" style="clip-path: inset(0 50% 0 0);">
+        <img id="compare-before-img" alt="Original image preview"
+         class="max-h-full max-w-full object-contain pointer-events-none" />
+       </div>
+       <div class="compare-divider" style="left: 50%;">
+        <div class="compare-handle" title="Drag to compare Before vs After">
+         <i data-lucide="move-horizontal" class="w-4 h-4"></i>
+        </div>
+       </div>
+       <span
+        class="absolute top-3 left-3 px-2.5 py-1 rounded-md text-xs font-bold bg-slate-900/75 text-white">Original</span>
+       <span
+        class="absolute top-3 right-3 px-2.5 py-1 rounded-md text-xs font-bold bg-orange-500/90 text-white">Optimized</span>
+      </div>
+
+      <!-- Compression Stats Bar -->
+      <div class="grid grid-cols-3 gap-3 mt-4 text-center">
+       <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+        <p class="text-xs text-slate-500 dark:text-slate-400">Original Size</p>
+        <p id="stat-original-size" class="text-base sm:text-lg font-bold mt-0.5">—</p>
+       </div>
+       <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+        <p class="text-xs text-slate-500 dark:text-slate-400">Compressed Size</p>
+        <p id="stat-processed-size" class="text-base sm:text-lg font-bold text-cyan-600 dark:text-cyan-400 mt-0.5">—</p>
+       </div>
+       <div class="p-3 rounded-xl bg-orange-500/10 border border-orange-500/20">
+        <p class="text-xs text-orange-600 dark:text-orange-400">Storage Saved</p>
+        <p id="stat-saved-percent"
+         class="text-base sm:text-lg font-extrabold text-orange-600 dark:text-orange-400 mt-0.5">—</p>
+       </div>
+      </div>
+     </div>
+
+     <!-- Progress & File Queue -->
+     <div id="progress-wrapper"
+      class="hidden rounded-xl bg-slate-100 dark:bg-slate-900 p-3 border border-slate-200 dark:border-slate-800">
+      <div class="flex justify-between text-xs font-medium mb-1.5">
+       <span id="progress-text">Optimizing...</span>
+      </div>
+      <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+       <div id="progress-bar" class="h-full bg-gradient-to-r from-orange-500 to-cyan-500 transition-all duration-300"
+        style="width: 0%;"></div>
+      </div>
+     </div>
+
+     <div id="file-queue-list" class="space-y-2.5"></div>
+    </div>
+
+    <!-- Settings Sidebar -->
+    <aside
+     class="lg:col-span-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm h-fit space-y-5">
+     <div class="flex items-center justify-between">
+      <h3 class="font-bold text-lg">Compression Settings</h3>
+      <button id="clear-btn" type="button" class="text-xs text-slate-500 hover:text-rose-500 font-medium">Reset</button>
+     </div>
+
+     <div>
+      <div class="flex justify-between text-sm font-medium mb-2">
+       <label for="quality-slider">Image Quality</label>
+       <span id="quality-value" class="font-bold text-orange-500">80%</span>
+      </div>
+      <input id="quality-slider" type="range" min="10" max="100" value="80" class="w-full" />
+      <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+       <span>Smaller file (10)</span>
+       <span>Balanced (80)</span>
+       <span>Max detail (100)</span>
+      </div>
+     </div>
+
+     <div>
+      <label for="format-select" class="block text-sm font-medium mb-1.5">Output Format</label>
+      <select id="format-select"
+       class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm font-medium">
+       <option value="AUTO">Keep Original Format</option>
+       <option value="WEBP">WebP (Recommended for Web)</option>
+       <option value="JPEG">JPEG / JPG</option>
+       <option value="PNG">PNG (Lossless Alpha)</option>
+       <option value="AVIF">AVIF (Next-Gen Ultra Compact)</option>
+      </select>
+     </div>
+
+     <label class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 cursor-pointer">
+      <div>
+       <span class="text-sm font-semibold block">Lossless Mode</span>
+       <span class="text-xs text-slate-500 dark:text-slate-400">Zero pixel degradation</span>
+      </div>
+      <input id="lossless-toggle" type="checkbox" class="w-4 h-4 accent-orange-500" />
+     </label>
+
+     <div class="space-y-2.5 pt-2">
+      <button id="process-btn" type="button"
+       class="w-full py-3 px-4 rounded-xl font-bold text-white bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 shadow-md transition">
+       Apply &amp; Compress
+      </button>
+      <button id="download-primary-btn" type="button"
+       class="hidden w-full py-3 px-4 rounded-xl font-bold text-white bg-cyan-600 hover:bg-cyan-700 shadow-md transition">
+       Download Optimized Image
+      </button>
+      <button id="download-all-btn" type="button"
+       class="hidden w-full py-3 px-4 rounded-xl font-bold border-2 border-orange-500 text-orange-600 dark:text-orange-400 hover:bg-orange-500/10 transition">
+       Download All as ZIP
+      </button>
+     </div>
+    </aside>
+   </div>
+  </section>
+
+  <!-- Popular Image Tools Grid (Internal SEO Linking) -->
+  <section
+   class="py-16 bg-slate-50 dark:bg-slate-900/50 border-y border-slate-200/80 dark:border-slate-800 px-4 sm:px-6 lg:px-8">
+   <div class="max-w-7xl mx-auto">
+    <div class="text-center max-w-2xl mx-auto mb-12">
+     <h2 class="text-3xl font-extrabold tracking-tight">Complete Image Optimization Toolkit</h2>
+     <p class="mt-2 text-slate-600 dark:text-slate-400">Dedicated single-purpose tools engineered for Core Web Vitals,
+      social publishing, and fast page loads.</p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+     <a href="/compress-image"
+      class="group p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-orange-500 shadow-sm hover:shadow-md transition">
+      <div
+       class="w-11 h-11 rounded-xl bg-orange-500/10 text-orange-500 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+       <i data-lucide="minimize-2" class="w-5 h-5"></i>
+      </div>
+      <h3 class="font-bold text-lg">Image Compressor</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Reduce JPG, PNG, WebP, and AVIF file weight up to 85%.
+      </p>
+     </a>
+
+     <a href="/resize-image"
+      class="group p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-cyan-500 shadow-sm hover:shadow-md transition">
+      <div
+       class="w-11 h-11 rounded-xl bg-cyan-500/10 text-cyan-500 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+       <i data-lucide="scaling" class="w-5 h-5"></i>
+      </div>
+      <h3 class="font-bold text-lg">Image Resizer</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Resize by exact pixels or percentage with Lanczos
+       resampling.</p>
+     </a>
+
+     <a href="/jpg-to-webp"
+      class="group p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-orange-500 shadow-sm hover:shadow-md transition">
+      <div
+       class="w-11 h-11 rounded-xl bg-orange-500/10 text-orange-500 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+       <i data-lucide="file-image" class="w-5 h-5"></i>
+      </div>
+      <h3 class="font-bold text-lg">JPG to WebP</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Convert legacy JPEGs into modern, fast-loading WebP
+       assets.</p>
+     </a>
+
+     <a href="/png-to-webp"
+      class="group p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-cyan-500 shadow-sm hover:shadow-md transition">
+      <div
+       class="w-11 h-11 rounded-xl bg-cyan-500/10 text-cyan-500 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+       <i data-lucide="layers" class="w-5 h-5"></i>
+      </div>
+      <h3 class="font-bold text-lg">PNG to WebP</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Keep full alpha transparency at a fraction of PNG file
+       size.</p>
+     </a>
+
+     <a href="/webp-to-png"
+      class="group p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-orange-500 shadow-sm hover:shadow-md transition">
+      <div
+       class="w-11 h-11 rounded-xl bg-orange-500/10 text-orange-500 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+       <i data-lucide="repeat" class="w-5 h-5"></i>
+      </div>
+      <h3 class="font-bold text-lg">WebP to PNG</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Decode WebP graphics into universally compatible PNG
+       files.</p>
+     </a>
+
+     <a href="/crop-image"
+      class="group p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-cyan-500 shadow-sm hover:shadow-md transition">
+      <div
+       class="w-11 h-11 rounded-xl bg-cyan-500/10 text-cyan-500 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+       <i data-lucide="crop" class="w-5 h-5"></i>
+      </div>
+      <h3 class="font-bold text-lg">Image Cropper</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Frame and trim photos with interactive pixel-accurate
+       selection.</p>
+     </a>
+
+     <a href="/image-converter"
+      class="group p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-orange-500 shadow-sm hover:shadow-md transition">
+      <div
+       class="w-11 h-11 rounded-xl bg-orange-500/10 text-orange-500 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+       <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+      </div>
+      <h3 class="font-bold text-lg">Format Converter</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Batch convert between JPG, PNG, WebP, and AVIF formats.
+      </p>
+     </a>
+
+     <a href="/social-media-resizer"
+      class="group p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-cyan-500 shadow-sm hover:shadow-md transition">
+      <div
+       class="w-11 h-11 rounded-xl bg-cyan-500/10 text-cyan-500 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+       <i data-lucide="share-2" class="w-5 h-5"></i>
+      </div>
+      <h3 class="font-bold text-lg">Social Media Resizer</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">One-click presets for Instagram, YouTube, X, and
+       LinkedIn.</p>
+     </a>
+    </div>
+   </div>
+  </section>
+
+  <!-- How It Works & Features -->
+  <section class="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+   <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+    <div class="p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
+     <span class="text-xs font-extrabold uppercase tracking-wider text-orange-500">Step 01</span>
+     <h3 class="text-xl font-bold mt-2">Upload Single or Bulk Files</h3>
+     <p class="text-sm text-slate-600 dark:text-slate-400 mt-2">Drag up to 15 images at once. Every file undergoes
+      magic-byte signature validation and EXIF orientation normalization.</p>
+    </div>
+    <div class="p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
+     <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-500">Step 02</span>
+     <h3 class="text-xl font-bold mt-2">Fine-Tune &amp; Compare Live</h3>
+     <p class="text-sm text-slate-600 dark:text-slate-400 mt-2">Adjust quality from 10 to 100, toggle lossless encoding,
+      and drag the split-screen slider to inspect fine details.</p>
+    </div>
+    <div class="p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
+     <span class="text-xs font-extrabold uppercase tracking-wider text-orange-500">Step 03</span>
+     <h3 class="text-xl font-bold mt-2">Download &amp; Auto-Purge</h3>
+     <p class="text-sm text-slate-600 dark:text-slate-400 mt-2">Save individual files or a single ZIP archive. Temporary
+      buffers are wiped immediately after streaming.</p>
+    </div>
+   </div>
+  </section>
+
+  <!-- FAQ Section -->
+  <section
+   class="py-16 bg-slate-50 dark:bg-slate-900/40 border-t border-slate-200 dark:border-slate-800 px-4 sm:px-6 lg:px-8">
+   <div class="max-w-4xl mx-auto">
+    <h2 class="text-3xl font-extrabold text-center mb-10">Frequently Asked Questions</h2>
+    <div class="space-y-4">
+     <details class="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"
+      open>
+      <summary class="font-bold cursor-pointer list-none flex justify-between items-center">
+       <span>Are my uploaded images stored or shared with third parties?</span>
+       <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
+      </summary>
+      <p class="mt-3 text-sm text-slate-600 dark:text-slate-400">Never. OptiPix processes images strictly in memory and
+       ephemeral server directories that are automatically purged upon response completion. No accounts, API keys, or
+       cloud buckets are used.</p>
+     </details>
+
+     <details class="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+      <summary class="font-bold cursor-pointer list-none flex justify-between items-center">
+       <span>Does PNG compression keep transparent backgrounds?</span>
+       <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
+      </summary>
+      <p class="mt-3 text-sm text-slate-600 dark:text-slate-400">Yes. Our adaptive FastOctree quantization preserves
+       full RGBA alpha transparency on PNG, WebP, and AVIF outputs. Converting to JPEG cleanly composites transparent
+       pixels onto a white matte.</p>
+     </details>
+
+     <details class="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+      <summary class="font-bold cursor-pointer list-none flex justify-between items-center">
+       <span>Why is WebP recommended for websites?</span>
+       <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
+      </summary>
+      <p class="mt-3 text-sm text-slate-600 dark:text-slate-400">WebP delivers 25%–35% smaller file sizes than
+       equivalent JPEG and PNG files while supporting transparency, directly improving Largest Contentful Paint (LCP)
+       and Core Web Vitals.</p>
+     </details>
+    </div>
+   </div>
+  </section>
+ </main>
+
+ <!-- Footer -->
+ <footer
+  class="border-t border-slate-200 dark:border-slate-800 py-12 px-4 sm:px-6 lg:px-8 text-sm text-slate-500 dark:text-slate-400">
+  <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-8">
+   <div>
+    <span class="font-extrabold text-lg text-slate-900 dark:text-white">Opti<span
+      class="text-orange-500">Pix</span></span>
+    <p class="mt-2 text-xs leading-relaxed">Zero-retention image optimization suite powered by Python FastAPI and
+     Pillow.</p>
+   </div>
+   <div>
+    <h4 class="font-bold text-slate-900 dark:text-white mb-2">Compression &amp; Resize</h4>
+    <ul class="space-y-1.5 text-xs">
+     <li><a href="/compress-image" class="hover:text-orange-500">Compress Image Online</a></li>
+     <li><a href="/resize-image" class="hover:text-orange-500">Resize Image Online</a></li>
+     <li><a href="/social-media-resizer" class="hover:text-orange-500">Social Media Image Resizer</a></li>
+     <li><a href="/crop-image" class="hover:text-orange-500">Online Image Cropper</a></li>
+    </ul>
+   </div>
+   <div>
+    <h4 class="font-bold text-slate-900 dark:text-white mb-2">Format Converters</h4>
+    <ul class="space-y-1.5 text-xs">
+     <li><a href="/jpg-to-webp" class="hover:text-orange-500">JPG to WebP Converter</a></li>
+     <li><a href="/png-to-webp" class="hover:text-orange-500">PNG to WebP Converter</a></li>
+     <li><a href="/webp-to-png" class="hover:text-orange-500">WebP to PNG Converter</a></li>
+     <li><a href="/image-converter" class="hover:text-orange-500">All-in-One Image Converter</a></li>
+    </ul>
+   </div>
+   <div>
+    <h4 class="font-bold text-slate-900 dark:text-white mb-2">Privacy &amp; Architecture</h4>
+    <p class="text-xs leading-relaxed">Zero-storage guarantee: uploaded images are never saved to permanent disk or
+     third-party APIs.</p>
+   </div>
+  </div>
+ </footer>
+
+ <script>
+  document.addEventListener("DOMContentLoaded", () => {
+   window.OptiPixStudio.init({mode: "compress", defaultFormat: "AUTO"});
+  });
+ </script>
+</body>
+
+</html>
