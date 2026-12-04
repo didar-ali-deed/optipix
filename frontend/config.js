@@ -1,4 +1,4 @@
-window.OPTIPX_CONFIG = {
-  API_BASE_URL: "http://127.0.0.1:8000",
-  SITE_URL: "http://127.0.0.1:5500"
+window.OPTIPIX_CONFIG = {
+  API_BASE_URL: "https://optipix-frontend-kappa.vercel.app",
+  SITE_URL: "https://optipix-frontend-kappa.vercel.app"
 };
