@@ -16,5 +16,6 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Vercel local project metadata
+# Vercel local project metadata and environment secrets
 .vercel/
+.env.local
