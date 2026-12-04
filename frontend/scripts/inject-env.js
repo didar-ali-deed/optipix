@@ -13,5 +13,6 @@ window.OPTIPX_CONFIG = {
 
 fs.writeFileSync(path.join(__dirname, "..", "config.js"), content, "utf8");
 console.log("Generated config.js with API_BASE_URL =", apiUrl);
+require("./generate-sitemap");
 
 require("./generate-sitemap");

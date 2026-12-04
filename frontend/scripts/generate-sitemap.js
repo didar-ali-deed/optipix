@@ -1,7 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const site = (process.env.NEXT_PUBLIC_SITE_URL || "https://optipix-three.vercel.app").replace(/\\/+$/, "");
+const site = (process.env.NEXT_PUBLIC_SITE_URL || "https://optipix-three.vercel.app").replace(/\/+$/, "");
 const frontend = path.join(__dirname, "..");
 const pages = fs.readdirSync(frontend)
   .filter((name) => name.endsWith(".html") && name !== "googlef2d797e53aa5a1b2.html")
