@@ -32,6 +32,6 @@ def capabilities():
         },
         "privacy": {
             "retention": "zero",
-            "storage": "ephemeral_memory_and_temp_auto_deleted",
+            "storage": "volatile_memory_only",
         },
     }

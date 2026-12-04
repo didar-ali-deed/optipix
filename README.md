@@ -239,7 +239,7 @@ optipix/
 
 **Backend:** Handles image validation, compression, resizing, cropping, format conversion, and batch processing.
 
-**Processing pipeline:** Uses Pillow and supporting libraries to process uploaded images in temporary storage.
+**Processing pipeline:** Uses Pillow and supporting libraries to process uploaded images in volatile memory.
 
 **Deployment:** The frontend and backend operate independently, communicating through HTTP REST APIs.
 
@@ -300,7 +300,7 @@ Configure settings such as:
 - Maximum upload size.
 - Maximum image dimensions and pixel count.
 - Allowed CORS origins.
-- Temporary file cleanup.
+- In-memory upload processing and upload handle closure.
 - Rate-limiting settings.
 
 ### 4. Start the FastAPI Server
@@ -403,7 +403,7 @@ Security measures include:
 - File size restrictions.
 - Image pixel-count limits.
 - Protection against decompression bombs.
-- Temporary file cleanup.
+- In-memory multipart handling and explicit upload closure.
 - Configurable CORS restrictions.
 - API rate limiting.
 - Secure HTTP response headers.
@@ -411,7 +411,7 @@ Security measures include:
 
 ### Zero-Retention Processing
 
-Uploaded images are processed for the request, and upload handles close after their contents are read. The app does not save originals or results to persistent storage. Batch ZIP files are assembled in browser memory. Temporary browser data is cleared after download starts; the downloaded file remains in the visitor's own download location.
+Uploaded images stay in volatile memory for processing, and upload handles close after their contents are read. The app does not write originals, results, or batch archives to persistent storage. Batch ZIP files are assembled in browser memory. Temporary browser data is cleared after download starts; the downloaded file remains in the visitor's own download location.
 
 OptiPix does not require a permanent image library or user account for its core processing features.
 

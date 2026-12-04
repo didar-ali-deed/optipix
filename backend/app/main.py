@@ -1,11 +1,14 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.formparsers import MultiPartParser
 
 from app.config import get_settings
 from app.routers import batch, compressor, converter, cropper, health, resizer
 
 settings = get_settings()
+# Keep uploads below the configured size limit in volatile memory, not disk spools.
+MultiPartParser.spool_max_size = (settings.MAX_UPLOAD_MB + 1) * 1024 * 1024
 
 app = FastAPI(
     title=settings.APP_NAME,

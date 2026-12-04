@@ -1,8 +1,10 @@
 import json
 import zipfile
+from io import BytesIO
 from typing import List
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.responses import StreamingResponse
+from starlette.background import BackgroundTask
 
 from app.config import get_settings
 from app.services.image_compression import compress_image
@@ -17,7 +19,6 @@ router = APIRouter(prefix="/api", tags=["Batch ZIP"], dependencies=[Depends(rate
 
 @router.post("/batch")
 async def batch_process_endpoint(
-    background_tasks: BackgroundTasks,
     files: List[UploadFile] = File(...),
     operation: str = Form("compress"),  # compress | resize | convert
     quality: int = Form(80, ge=10, le=100),
@@ -34,21 +35,21 @@ async def batch_process_endpoint(
     if not files:
         raise HTTPException(status_code=400, detail="No files provided for batch processing.")
     if len(files) > settings.MAX_BATCH_FILES:
+        for upload in files:
+            await upload.close()
         raise HTTPException(
             status_code=400,
             detail=f"Batch limit exceeded: maximum {settings.MAX_BATCH_FILES} images per ZIP.",
         )
 
-    temp_dir = EphemeralStorage.create_temp_dir(prefix="optipix_batch_")
-    zip_path = EphemeralStorage.safe_temp_file(temp_dir, "zip")
-    background_tasks.add_task(EphemeralStorage.cleanup_paths, [temp_dir])
+    zip_buffer = BytesIO()
 
     total_original = 0
     total_processed = 0
     used_names: dict[str, int] = {}
 
     try:
-        with zipfile.ZipFile(zip_path, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+        with zipfile.ZipFile(zip_buffer, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
             for upload in files:
                 validated = await validate_upload_file(upload)
                 try:
@@ -107,11 +108,14 @@ async def batch_process_endpoint(
                     validated.image.close()
 
     except HTTPException:
-        EphemeralStorage.cleanup_paths([temp_dir])
+        zip_buffer.close()
         raise
     except Exception as exc:
-        EphemeralStorage.cleanup_paths([temp_dir])
+        zip_buffer.close()
         raise HTTPException(status_code=400, detail=f"Batch processing failed: {str(exc)}")
+    finally:
+        for upload in files:
+            await upload.close()
 
     saved_pct = (
         round(((total_original - total_processed) / total_original) * 100, 2)
@@ -127,15 +131,17 @@ async def batch_process_endpoint(
     })
 
     headers = {
+        "Content-Disposition": 'attachment; filename="optipix_optimized_images.zip"',
         "X-Original-Size": str(total_original),
         "X-Processed-Size": str(total_processed),
         "X-Saved-Percent": str(saved_pct),
         "X-Batch-Summary": summary,
     }
 
-    return FileResponse(
-        path=zip_path,
+    zip_buffer.seek(0)
+    return StreamingResponse(
+        zip_buffer,
         media_type="application/zip",
-        filename="optipix_optimized_images.zip",
         headers=headers,
+        background=BackgroundTask(zip_buffer.close),
     )

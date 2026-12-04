@@ -67,7 +67,7 @@
             "name": "Are my uploaded images stored on your servers?",
             "acceptedAnswer": {
               "@type": "Answer",
-            "text": "No. Images are processed for the request only. OptiPix does not save uploaded or processed images in persistent storage, and the page clears its temporary image data after downloads start."
+            "text": "No. Images are processed in volatile memory for the request. OptiPix does not save uploaded or processed images in persistent storage, and the page clears its temporary image data after downloads start. The downloaded copy remains on your device."
             }
           },
           {
@@ -447,9 +447,9 @@
        <span>Are my uploaded images stored or shared with third parties?</span>
        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
       </summary>
-      <p class="mt-3 text-sm text-slate-600 dark:text-slate-400">No. Images are processed for the request and are not saved
-       to persistent storage. Upload handles close after reading, ZIPs are assembled in browser memory, and temporary
-       page data is cleared after downloads start.</p>
+      <p class="mt-3 text-sm text-slate-600 dark:text-slate-400">No. Images are processed in volatile memory and are not saved
+       to persistent storage. Upload handles close after reading, ZIPs are assembled in browser memory, and page data is
+       cleared after downloads start. Your downloaded copy remains on your device.</p>
      </details>
 
      <details class="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
@@ -506,8 +506,8 @@
    </div>
    <div>
     <h4 class="font-bold text-slate-900 dark:text-white mb-2">Privacy &amp; Architecture</h4>
-    <p class="text-xs leading-relaxed">Zero-storage guarantee: uploaded images are never saved to permanent disk or
-     third-party APIs.</p>
+    <p class="text-xs leading-relaxed">Uploaded and processed images are kept in volatile memory only and are not saved
+     to persistent storage or sent to external image-processing APIs.</p>
    </div>
   </div>
  </footer>
