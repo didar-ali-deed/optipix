@@ -1,47 +1,47 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://optipix-frontend-kappa.vercel.app/</loc>
+    <loc>https://optipix-three.vercel.app/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://optipix-frontend-kappa.vercel.app/compress-image</loc>
+    <loc>https://optipix-three.vercel.app/compress-image</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://optipix-frontend-kappa.vercel.app/resize-image</loc>
+    <loc>https://optipix-three.vercel.app/resize-image</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://optipix-frontend-kappa.vercel.app/jpg-to-webp</loc>
+    <loc>https://optipix-three.vercel.app/jpg-to-webp</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://optipix-frontend-kappa.vercel.app/png-to-webp</loc>
+    <loc>https://optipix-three.vercel.app/png-to-webp</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://optipix-frontend-kappa.vercel.app/webp-to-png</loc>
+    <loc>https://optipix-three.vercel.app/webp-to-png</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://optipix-frontend-kappa.vercel.app/crop-image</loc>
+    <loc>https://optipix-three.vercel.app/crop-image</loc>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://optipix-frontend-kappa.vercel.app/image-converter</loc>
+    <loc>https://optipix-three.vercel.app/image-converter</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://optipix-frontend-kappa.vercel.app/social-media-resizer</loc>
+    <loc>https://optipix-three.vercel.app/social-media-resizer</loc>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>

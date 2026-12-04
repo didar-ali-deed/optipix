@@ -2,12 +2,6 @@ from fastapi import APIRouter
 from app.config import get_settings
 from app.services.image_validation import AVIF_SUPPORTED
 
-try:
-    import cv2  # noqa: F401
-    OPENCV_SUPPORTED = True
-except ImportError:
-    OPENCV_SUPPORTED = False
-
 router = APIRouter(tags=["System"])
 
 
@@ -30,7 +24,6 @@ def capabilities():
     return {
         "supported_formats": formats,
         "avif_supported": AVIF_SUPPORTED,
-        "opencv_supported": OPENCV_SUPPORTED,
         "limits": {
             "max_upload_mb": settings.MAX_UPLOAD_MB,
             "max_batch_files": settings.MAX_BATCH_FILES,

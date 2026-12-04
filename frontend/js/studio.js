@@ -4,6 +4,9 @@ window.OptiPixStudio = (() => {
     defaultFormat: "AUTO",
     files: [],
     results: [],
+    downloadedResultIndices: new Set(),
+    previewUrl: null,
+    revision: 0,
     naturalWidth: 0,
     naturalHeight: 0,
     cropBox: { x: 0, y: 0, w: 0, h: 0 },
@@ -18,6 +21,136 @@ window.OptiPixStudio = (() => {
     document.body.appendChild(a);
     a.click();
     a.remove();
+  }
+
+  function clearBrowserMedia() {
+    state.revision += 1;
+    const urls = new Set([
+      state.previewUrl,
+      ...state.results.map((result) => result.objectUrl)
+    ].filter(Boolean));
+    urls.forEach((url) => URL.revokeObjectURL(url));
+
+    state.previewUrl = null;
+    state.files = [];
+    state.results = [];
+    state.downloadedResultIndices.clear();
+    state.naturalWidth = 0;
+    state.naturalHeight = 0;
+    cropImageObj = null;
+
+    const fileInput = document.getElementById("file-input");
+    if (fileInput) fileInput.value = "";
+    document.getElementById("studio-workspace")?.classList.add("hidden");
+    document.getElementById("file-queue-list")?.replaceChildren();
+    document.getElementById("compare-before-img")?.removeAttribute("src");
+    document.getElementById("compare-after-img")?.removeAttribute("src");
+    document.getElementById("download-primary-btn")?.classList.add("hidden");
+    document.getElementById("download-all-btn")?.classList.add("hidden");
+    document.getElementById("progress-wrapper")?.classList.add("hidden");
+    const canvas = document.getElementById("crop-canvas");
+    if (canvas) {
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+  }
+
+  function clearAfterDownload() {
+    const revision = state.revision;
+    window.setTimeout(() => {
+      if (revision === state.revision) clearBrowserMedia();
+    }, 1200);
+  }
+
+  function downloadResult(result) {
+    const index = state.results.indexOf(result);
+    if (index < 0) return;
+    triggerDownload(result.objectUrl, result.filename);
+    state.downloadedResultIndices.add(index);
+    if (state.downloadedResultIndices.size === state.results.length) {
+      clearAfterDownload();
+      window.OptiPixUI.showToast("Downloads started. Temporary images cleared from this page.", "success");
+    }
+  }
+
+  function crc32(bytes) {
+    if (!crc32.table) {
+      crc32.table = new Uint32Array(256);
+      for (let value = 0; value < 256; value += 1) {
+        let entry = value;
+        for (let bit = 0; bit < 8; bit += 1) {
+          entry = (entry >>> 1) ^ (entry & 1 ? 0xedb88320 : 0);
+        }
+        crc32.table[value] = entry >>> 0;
+      }
+    }
+
+    let crc = 0xffffffff;
+    for (const byte of bytes) {
+      crc = (crc >>> 8) ^ crc32.table[(crc ^ byte) & 0xff];
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  async function createZipBlob(results) {
+    const encoder = new TextEncoder();
+    const bodyParts = [];
+    const directoryParts = [];
+    const names = new Map();
+    let offset = 0;
+
+    for (const result of results) {
+      const bytes = new Uint8Array(await result.blob.arrayBuffer());
+      const baseName = result.filename || "optimized-image";
+      const duplicateCount = (names.get(baseName) || 0) + 1;
+      names.set(baseName, duplicateCount);
+      const filename = duplicateCount === 1
+        ? baseName
+        : `${baseName.replace(/(\.[^.]+)?$/, `_${duplicateCount}$1`)}`;
+      const name = encoder.encode(filename);
+      const checksum = crc32(bytes);
+
+      const localHeader = new Uint8Array(30 + name.length);
+      const localView = new DataView(localHeader.buffer);
+      localView.setUint32(0, 0x04034b50, true);
+      localView.setUint16(4, 20, true);
+      localView.setUint16(6, 0x0800, true);
+      localView.setUint16(8, 0, true);
+      localView.setUint16(12, 0x21, true);
+      localView.setUint32(14, checksum, true);
+      localView.setUint32(18, bytes.length, true);
+      localView.setUint32(22, bytes.length, true);
+      localView.setUint16(26, name.length, true);
+      localHeader.set(name, 30);
+      bodyParts.push(localHeader, bytes);
+
+      const directoryHeader = new Uint8Array(46 + name.length);
+      const directoryView = new DataView(directoryHeader.buffer);
+      directoryView.setUint32(0, 0x02014b50, true);
+      directoryView.setUint16(4, 20, true);
+      directoryView.setUint16(6, 20, true);
+      directoryView.setUint16(8, 0x0800, true);
+      directoryView.setUint16(12, 0, true);
+      directoryView.setUint16(14, 0x21, true);
+      directoryView.setUint32(16, checksum, true);
+      directoryView.setUint32(20, bytes.length, true);
+      directoryView.setUint32(24, bytes.length, true);
+      directoryView.setUint16(28, name.length, true);
+      directoryView.setUint32(42, offset, true);
+      directoryHeader.set(name, 46);
+      directoryParts.push(directoryHeader);
+      offset += localHeader.length + bytes.length;
+    }
+
+    const directorySize = directoryParts.reduce((total, part) => total + part.length, 0);
+    const endRecord = new Uint8Array(22);
+    const endView = new DataView(endRecord.buffer);
+    endView.setUint32(0, 0x06054b50, true);
+    endView.setUint16(8, results.length, true);
+    endView.setUint16(10, results.length, true);
+    endView.setUint32(12, directorySize, true);
+    endView.setUint32(16, offset, true);
+    return new Blob([...bodyParts, ...directoryParts, endRecord], { type: "application/zip" });
   }
 
   function init(options = {}) {
@@ -121,7 +254,7 @@ window.OptiPixStudio = (() => {
     }
 
     if (downloadAllBtn) {
-      downloadAllBtn.addEventListener("click", downloadBatchZip);
+      downloadAllBtn.addEventListener("click", downloadAllAsZip);
     }
 
     if (clearBtn) {
@@ -134,14 +267,19 @@ window.OptiPixStudio = (() => {
   }
 
   function handleFiles(incoming) {
-    const valid = incoming.filter((f) => f.type.startsWith("image/"));
+    const maxFileBytes = 4 * 1024 * 1024;
+    const valid = incoming.filter((f) => f.type.startsWith("image/") && f.size <= maxFileBytes);
     if (!valid.length) {
-      window.OptiPixUI.showToast("Please select valid JPG, PNG, WebP, or AVIF image files.", "error");
+      window.OptiPixUI.showToast("Choose JPG, PNG, WebP, or AVIF images up to 4 MB each.", "error");
       return;
     }
 
+    if (valid.length < incoming.length) {
+      window.OptiPixUI.showToast("Some files were skipped. Images must be 4 MB or smaller.", "info");
+    }
+
+    clearBrowserMedia();
     state.files = state.mode === "crop" ? [valid[0]] : valid.slice(0, 15);
-    state.results = [];
 
     const workspace = document.getElementById("studio-workspace");
     if (workspace) workspace.classList.remove("hidden");
@@ -153,14 +291,17 @@ window.OptiPixStudio = (() => {
 
     const batchBtn = document.getElementById("download-all-btn");
     if (batchBtn) {
-      batchBtn.classList.toggle("hidden", state.files.length < 2);
+      batchBtn.classList.add("hidden");
     }
 
     // Load primary preview
     const firstFile = state.files[0];
+    const revision = state.revision;
     const origUrl = URL.createObjectURL(firstFile);
+    state.previewUrl = origUrl;
     const imgObj = new Image();
     imgObj.onload = () => {
+      if (revision !== state.revision) return;
       state.naturalWidth = imgObj.naturalWidth;
       state.naturalHeight = imgObj.naturalHeight;
 
@@ -295,6 +436,8 @@ window.OptiPixStudio = (() => {
 
       updateSummaryStats(totalOrig, totalProc);
       renderQueueList();
+      const downloadAllBtn = document.getElementById("download-all-btn");
+      if (downloadAllBtn) downloadAllBtn.classList.toggle("hidden", state.results.length < 2);
       window.OptiPixUI.showToast("Optimization complete!", "success");
     } catch (err) {
       window.OptiPixUI.showToast(err.message || "Processing failed.", "error");
@@ -319,7 +462,7 @@ window.OptiPixStudio = (() => {
     const dlBtn = document.getElementById("download-primary-btn");
     if (dlBtn) {
       dlBtn.classList.remove("hidden");
-      dlBtn.onclick = () => triggerDownload(res.objectUrl, res.filename);
+      dlBtn.onclick = () => downloadResult(res);
     }
   }
 
@@ -369,7 +512,7 @@ window.OptiPixStudio = (() => {
         dl.className =
           "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-orange-500 hover:bg-orange-600 text-white transition";
         dl.textContent = "Download";
-        dl.onclick = () => triggerDownload(res.objectUrl, res.filename);
+        dl.onclick = () => downloadResult(res);
         row.appendChild(dl);
       }
 
@@ -377,33 +520,17 @@ window.OptiPixStudio = (() => {
     });
   }
 
-  async function downloadBatchZip() {
-    if (state.files.length < 2) return;
-    const fd = new FormData();
-    state.files.forEach((f) => fd.append("files", f));
-
-    const op = state.mode === "social" ? "resize" : state.mode === "crop" ? "compress" : state.mode;
-    fd.append("operation", op);
-    fd.append("quality", document.getElementById("quality-slider")?.value || "80");
-    fd.append("lossless", document.getElementById("lossless-toggle")?.checked ? "true" : "false");
-    fd.append("output_format", document.getElementById("format-select")?.value || state.defaultFormat || "AUTO");
-
-    if (op === "resize") {
-      const w = document.getElementById("resize-width")?.value;
-      const h = document.getElementById("resize-height")?.value;
-      const preset = document.getElementById("preset-select")?.value;
-      if (preset) fd.append("preset", preset);
-      if (w) fd.append("width", w);
-      if (h) fd.append("height", h);
-    }
-
+  async function downloadAllAsZip() {
+    if (!state.results.length || state.results.length !== state.files.length) return;
     try {
-      window.OptiPixUI.showToast("Building ZIP archive on server...", "info");
-      const res = await window.OptiPixAPI.postForm("/api/batch", fd);
-      triggerDownload(res.objectUrl, res.filename || "optipix_batch.zip");
-      window.OptiPixUI.showToast("ZIP archive downloaded!", "success");
+      window.OptiPixUI.showToast("Preparing a temporary ZIP in your browser...", "info");
+      const zipUrl = URL.createObjectURL(await createZipBlob(state.results));
+      triggerDownload(zipUrl, "optipix_optimized_images.zip");
+      window.setTimeout(() => URL.revokeObjectURL(zipUrl), 1200);
+      clearAfterDownload();
+      window.OptiPixUI.showToast("Download started. Temporary images cleared from this page.", "success");
     } catch (err) {
-      window.OptiPixUI.showToast(err.message || "Batch ZIP failed.", "error");
+      window.OptiPixUI.showToast(err.message || "Could not prepare the ZIP download.", "error");
     }
   }
 
@@ -505,12 +632,7 @@ window.OptiPixStudio = (() => {
   }
 
   function resetWorkspace() {
-    state.files = [];
-    state.results = [];
-    const workspace = document.getElementById("studio-workspace");
-    if (workspace) workspace.classList.add("hidden");
-    const fileInput = document.getElementById("file-input");
-    if (fileInput) fileInput.value = "";
+    clearBrowserMedia();
   }
 
   return { init };

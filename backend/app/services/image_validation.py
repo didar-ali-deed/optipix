@@ -54,7 +54,10 @@ def inspect_magic_bytes(header: bytes) -> str | None:
 
 
 async def validate_upload_file(upload: UploadFile) -> ValidatedImage:
-    raw_bytes = await upload.read()
+    try:
+        raw_bytes = await upload.read()
+    finally:
+        await upload.close()
     size = len(raw_bytes)
 
     if size == 0:

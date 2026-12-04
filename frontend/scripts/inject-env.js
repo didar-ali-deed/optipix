@@ -1,8 +1,8 @@
 const fs = require("fs");
 const path = require("path");
 
-const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
-const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://optipix.vercel.app").replace(/\/+$/, "");
+const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
+const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://optipix-three.vercel.app").replace(/\/+$/, "");
 
 const content = `// Auto-generated at build time from NEXT_PUBLIC_API_URL
 window.OPTIPX_CONFIG = {

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://optipix-frontend-kappa.vercel.app/sitemap.xml
+Sitemap: https://optipix-three.vercel.app/sitemap.xml

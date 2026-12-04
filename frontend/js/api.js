@@ -1,7 +1,10 @@
 window.OptiPixAPI = (() => {
   const getBaseUrl = () => {
     const cfg = window.OPTIPX_CONFIG || {};
-    return (cfg.API_BASE_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
+    const localApi = ["localhost", "127.0.0.1"].includes(window.location.hostname)
+      ? "http://127.0.0.1:8000"
+      : "";
+    return (cfg.API_BASE_URL || localApi).replace(/\/+$/, "");
   };
 
   function formatBytes(bytes) {

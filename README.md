@@ -9,7 +9,7 @@
 
 Built with **Python, FastAPI, and Pillow**, OptiPix combines a lightweight, responsive frontend with a dedicated image-processing API. It supports modern image formats, batch processing, customizable compression settings, and high-quality resizing.
 
-The platform follows a decoupled architecture, with a static frontend deployed on **Vercel** and an independent backend hosted on **Render or Hugging Face Spaces**.
+The platform can run as a static frontend and FastAPI function on **Vercel**, or as a static frontend on Vercel with an independent API on **Render or Hugging Face Spaces**.
 
 No paid APIs, no mandatory subscriptions, and no unnecessary complexity.
 
@@ -151,8 +151,7 @@ Actual encoding capabilities depend on the installed image-processing libraries 
 | Component | Technologies |
 |---|---|
 | Backend | Python 3.11+, FastAPI, Uvicorn |
-| Image Processing | Pillow, pillow-avif-plugin, OpenCV |
-| Numerical Processing | NumPy |
+| Image Processing | Pillow, pillow-avif-plugin |
 | Configuration | Pydantic Settings |
 | Frontend | HTML5, CSS3, Vanilla JavaScript |
 | Styling | Tailwind CSS |
@@ -160,14 +159,14 @@ Actual encoding capabilities depend on the installed image-processing libraries 
 | API Communication | Fetch API |
 | Testing | Pytest, HTTPX |
 | Frontend Hosting | Vercel |
-| Backend Hosting | Render / Hugging Face Spaces |
+| Backend Hosting | Vercel Functions / Render / Hugging Face Spaces |
 | Version Control | Git and GitHub |
 
 ---
 
 ## Project Architecture
 
-OptiPix uses a decoupled architecture to separate image processing from the user interface.
+OptiPix separates its frontend from its FastAPI image-processing API. They can share a Vercel project or run on separate hosts.
 
 ```text
 optipix/
@@ -352,17 +351,18 @@ Interactive API documentation is available through FastAPI Swagger UI at `/docs`
 
 OptiPix is designed to run using free-tier hosting options, subject to each provider's current usage limits, resource restrictions, and availability.
 
-### Frontend — Vercel
+### Vercel — Frontend and API
 
-1. Push the frontend code to GitHub.
-2. Import the repository into Vercel.
-3. Set the project root directory to `frontend`.
-4. Configure the backend API URL.
-5. Deploy the project.
+1. Import the repository into Vercel and keep the project root at the repository root.
+2. Deploy with the included root `vercel.json`; it serves the static pages and runs `api/index.py` as the FastAPI function.
+3. The Hobby plan accepts request bodies up to 4.5 MB, so OptiPix limits each image to 4 MB. Multiple files are processed one at a time; the ZIP is assembled in browser memory.
+4. Vercel Hobby is free for personal, non-commercial use and has monthly usage limits. See [Vercel's Hobby plan](https://vercel.com/docs/plans/hobby).
 
-### Backend — Render
+### Optional separate backend — Render
 
-1. Create a new Web Service.
+Use this option if you need uploads larger than the Vercel request limit.
+
+1. Create a new Web Service using the included `render.yaml`.
 2. Connect the GitHub repository.
 3. Set the root directory to `backend`.
 4. Configure the Python build command:
@@ -386,7 +386,7 @@ The backend can also be deployed using a Docker-based Hugging Face Space.
 
 The included Dockerfile provides the container configuration, with the application configured to listen on the required Spaces port.
 
-**Important:** Free hosting availability, sleep behavior, execution limits, and resource quotas can change. Batch processing and large image uploads should be tested against the actual hosting limits.
+**Important:** Free hosting availability, sleep behavior, execution limits, and resource quotas can change. Render's free web services sleep when idle and can take about a minute to wake.
 
 ---
 
@@ -411,7 +411,7 @@ Security measures include:
 
 ### Zero-Retention Processing
 
-Uploaded images are processed in temporary storage and are intended to be deleted after processing.
+Uploaded images are processed for the request, and upload handles close after their contents are read. The app does not save originals or results to persistent storage. Batch ZIP files are assembled in browser memory. Temporary browser data is cleared after download starts; the downloaded file remains in the visitor's own download location.
 
 OptiPix does not require a permanent image library or user account for its core processing features.
 

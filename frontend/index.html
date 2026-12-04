@@ -7,14 +7,14 @@
  <title>OptiPix — Free Online Image Compressor, Resizer & WebP Converter</title>
  <meta name="description"
   content="Compress JPG, PNG, WebP, and AVIF images online up to 85% smaller without visible quality loss. Free bulk image optimizer, resizer, and format converter with zero data retention." />
- <link rel="canonical" href="https://optipix-frontend-kappa.vercel.app/" />
+ <link rel="canonical" href="https://optipix-three.vercel.app/" />
 
  <!-- Open Graph & Twitter Cards -->
  <meta property="og:type" content="website" />
  <meta property="og:title" content="OptiPix — Free Online Image Compressor & Optimizer" />
  <meta property="og:description"
   content="Shrink JPG, PNG, WebP, and AVIF files instantly with live before-and-after quality comparison and bulk ZIP downloads." />
- <meta property="og:url" content="https://optipix-frontend-kappa.vercel.app/" />
+ <meta property="og:url" content="https://optipix-three.vercel.app/" />
  <meta name="twitter:card" content="summary_large_image" />
  <meta name="twitter:title" content="OptiPix — Free Image Compressor & Resizer" />
  <meta name="twitter:description"
@@ -48,13 +48,13 @@
       {
         "@type": "Organization",
         "name": "OptiPix",
-        "url": "https://optipix-frontend-kappa.vercel.app/",
+        "url": "https://optipix-three.vercel.app/",
         "description": "Free online image compression, resizing, and next-gen format conversion suite."
       },
       {
         "@type": "WebApplication",
         "name": "OptiPix Image Compressor & Optimizer",
-        "url": "https://optipix-frontend-kappa.vercel.app/",
+        "url": "https://optipix-three.vercel.app/",
         "applicationCategory": "MultimediaApplication",
         "operatingSystem": "All",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
@@ -67,7 +67,7 @@
             "name": "Are my uploaded images stored on your servers?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. All images are processed in ephemeral memory and temporary files are deleted immediately after your download stream completes."
+            "text": "No. Images are processed for the request only. OptiPix does not save uploaded or processed images in persistent storage, and the page clears its temporary image data after downloads start."
             }
           },
           {
@@ -83,7 +83,7 @@
             "name": "Can I compress multiple images at once?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. Drop up to 15 images simultaneously to compress or convert them in bulk and download every file in a single ZIP archive."
+              "text": "Yes. Process up to 15 images, with a 4 MB limit per image, and download them individually or together in a ZIP prepared in your browser."
             }
           }
         ]
@@ -174,7 +174,7 @@
     </div>
     <h2 class="text-xl font-bold">Drop your images here, or click to browse</h2>
     <p class="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
-     Supports JPG, PNG, WebP, and AVIF • Up to 15 images per batch (15 MB max per file)
+     Supports JPG, PNG, WebP, and AVIF • Up to 15 images (4 MB max per file)
     </p>
     <span class="mt-5 inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-white bg-orange-500 hover:bg-orange-600 shadow-md shadow-orange-500/20 transition">
      <i data-lucide="folder-open" class="w-4 h-4"></i>
@@ -429,8 +429,8 @@
     <div class="p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
      <span class="text-xs font-extrabold uppercase tracking-wider text-orange-500">Step 03</span>
      <h3 class="text-xl font-bold mt-2">Download &amp; Auto-Purge</h3>
-     <p class="text-sm text-slate-600 dark:text-slate-400 mt-2">Save individual files or a single ZIP archive. Temporary
-      buffers are wiped immediately after streaming.</p>
+      <p class="text-sm text-slate-600 dark:text-slate-400 mt-2">Download files individually or together in a ZIP. The page
+      clears temporary image data after the download starts.</p>
     </div>
    </div>
   </section>
@@ -447,9 +447,9 @@
        <span>Are my uploaded images stored or shared with third parties?</span>
        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
       </summary>
-      <p class="mt-3 text-sm text-slate-600 dark:text-slate-400">Never. OptiPix processes images strictly in memory and
-       ephemeral server directories that are automatically purged upon response completion. No accounts, API keys, or
-       cloud buckets are used.</p>
+      <p class="mt-3 text-sm text-slate-600 dark:text-slate-400">No. Images are processed for the request and are not saved
+       to persistent storage. Upload handles close after reading, ZIPs are assembled in browser memory, and temporary
+       page data is cleared after downloads start.</p>
      </details>
 
      <details class="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">

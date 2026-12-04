@@ -12,7 +12,7 @@ class Settings(BaseSettings):
     ALLOWED_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:5500"
 
     # Upload & Decompression Bomb Guardrails
-    MAX_UPLOAD_MB: int = 15
+    MAX_UPLOAD_MB: int = 4
     MAX_BATCH_FILES: int = 15
     MAX_IMAGE_PIXELS: int = 40_000_000  # 40 Megapixels max (~8000x5000)
     MAX_DIMENSION: int = 10_000
