@@ -14,13 +14,19 @@ window.OptiPixUI = (() => {
         localStorage.setItem("optipix-theme", isDark ? "dark" : "light");
       });
     });
+
   }
 
   function initMobileNav() {
     const btn = document.getElementById("mobile-menu-btn");
     const menu = document.getElementById("mobile-menu");
     if (btn && menu) {
-      btn.addEventListener("click", () => menu.classList.toggle("hidden"));
+      btn.addEventListener("click", () => {
+        const isOpen = !menu.classList.contains("hidden");
+        menu.classList.toggle("hidden", isOpen);
+        btn.setAttribute("aria-expanded", String(!isOpen));
+        btn.setAttribute("aria-label", isOpen ? "Open menu" : "Close menu");
+      });
     }
   }
 
@@ -59,15 +65,37 @@ window.OptiPixUI = (() => {
     if (!overlay || !divider) return;
 
     let dragging = false;
+    let position = 50;
+    divider.setAttribute("role", "slider");
+    divider.setAttribute("tabindex", "0");
+    divider.setAttribute("aria-label", "Before and after comparison");
+    divider.setAttribute("aria-orientation", "horizontal");
+    divider.setAttribute("aria-valuemin", "2");
+    divider.setAttribute("aria-valuemax", "98");
+    divider.setAttribute("aria-valuenow", String(position));
+
+    const setPosition = (pct) => {
+      position = Math.max(2, Math.min(98, pct));
+      overlay.style.clipPath = `inset(0 ${100 - position}% 0 0)`;
+      divider.style.left = `${position}%`;
+      divider.setAttribute("aria-valuenow", String(Math.round(position)));
+    };
 
     const updatePosition = (clientX) => {
       const rect = container.getBoundingClientRect();
       if (rect.width <= 0) return;
-      let pct = ((clientX - rect.left) / rect.width) * 100;
-      pct = Math.max(2, Math.min(98, pct));
-      overlay.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
-      divider.style.left = `${pct}%`;
+      setPosition(((clientX - rect.left) / rect.width) * 100);
     };
+
+    divider.addEventListener("keydown", (e) => {
+      const step = e.shiftKey ? 10 : 2;
+      if (e.key === "ArrowLeft" || e.key === "ArrowDown") setPosition(position - step);
+      else if (e.key === "ArrowRight" || e.key === "ArrowUp") setPosition(position + step);
+      else if (e.key === "Home") setPosition(2);
+      else if (e.key === "End") setPosition(98);
+      else return;
+      e.preventDefault();
+    });
 
     divider.addEventListener("pointerdown", (e) => {
       dragging = true;

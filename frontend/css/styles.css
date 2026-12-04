@@ -509,6 +509,52 @@ input[type="range"]::-moz-range-thumb {
   box-shadow: 0 0 0 0.2rem var(--accent-orange-soft);
 }
 
+/* Keep the orange brand color readable on both light and dark surfaces. */
+.text-orange-500,
+.hover\:text-orange-500:hover,
+.text-orange-600 {
+  color: #c2410c !important;
+}
+
+.dark .text-orange-500,
+.dark .hover\:text-orange-500:hover,
+.dark .text-orange-600 {
+  color: #fb923c !important;
+}
+
+.bg-orange-500,
+.bg-orange-500\/90 {
+  background-color: #c2410c !important;
+}
+
+.hover\:bg-orange-600:hover {
+  background-color: #9a3412 !important;
+}
+
+.dark .bg-orange-500,
+.dark .bg-orange-500\/90 {
+  background-color: #c2410c !important;
+}
+
+.compare-divider:focus-visible,
+#dropzone:focus-visible,
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #c2410c;
+  outline-offset: 3px;
+}
+
+.dark .compare-divider:focus-visible,
+.dark #dropzone:focus-visible,
+.dark button:focus-visible,
+.dark a:focus-visible,
+.dark input:focus-visible,
+.dark select:focus-visible {
+  outline-color: #fb923c;
+}
+
 /* ==========================================================================
    08. INTERACTIVE DROPZONE & ACTION STATES
    ========================================================================== */

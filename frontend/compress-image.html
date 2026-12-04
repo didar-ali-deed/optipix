@@ -59,10 +59,23 @@
         <a href="/crop-image" class="hover:text-orange-500">Crop</a>
         <a href="/image-converter" class="hover:text-orange-500">Converter</a>
       </div>
+      <button id="mobile-menu-btn" type="button" aria-label="Open menu" aria-controls="mobile-menu" aria-expanded="false" class="md:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-800">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
       <button type="button" data-theme-toggle aria-label="Toggle theme" class="p-2 rounded-xl border border-slate-200 dark:border-slate-800">
         <i data-lucide="sun-moon" class="w-5 h-5"></i>
       </button>
     </nav>
+    <div id="mobile-menu" class="hidden md:hidden px-4 pb-4 space-y-2 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-sm font-medium">
+      <a href="/compress-image" class="block py-2 hover:text-orange-500">Compress Image</a>
+      <a href="/resize-image" class="block py-2 hover:text-orange-500">Resize Image</a>
+      <a href="/jpg-to-webp" class="block py-2 hover:text-orange-500">JPG to WebP</a>
+      <a href="/png-to-webp" class="block py-2 hover:text-orange-500">PNG to WebP</a>
+      <a href="/webp-to-png" class="block py-2 hover:text-orange-500">WebP to PNG</a>
+      <a href="/crop-image" class="block py-2 hover:text-orange-500">Crop Image</a>
+      <a href="/image-converter" class="block py-2 hover:text-orange-500">Format Converter</a>
+      <a href="/social-media-resizer" class="block py-2 hover:text-orange-500">Social Media Resizer</a>
+    </div>
   </header>
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -78,16 +91,16 @@
       <p class="mt-3 text-base sm:text-lg text-slate-600 dark:text-slate-300">Shrink JPG, PNG, WebP, and AVIF file sizes up to 85% while keeping sharp edges and transparency intact.</p>
     </div>
 
-    <div id="dropzone" class="max-w-4xl mx-auto rounded-3xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 p-8 sm:p-12 text-center cursor-pointer hover:border-orange-500 transition">
+    <div id="dropzone" role="button" tabindex="0" aria-label="Image upload area. Press Enter or Space to select images." class="max-w-4xl mx-auto rounded-3xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 p-8 sm:p-12 text-center cursor-pointer hover:border-orange-500 transition">
       <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple class="hidden" />
       <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-orange-500 to-cyan-500 text-white flex items-center justify-center shadow-md mb-4">
         <i data-lucide="upload-cloud" class="w-7 h-7"></i>
       </div>
       <h2 class="text-lg font-bold">Drop images here or click to select</h2>
       <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">JPG, PNG, WebP, AVIF • Zero permanent storage</p>
-      <button type="button" onclick="document.getElementById('file-input').click()" class="mt-4 px-5 py-2.5 rounded-xl font-semibold text-white bg-orange-500 hover:bg-orange-600 transition">
+      <span class="mt-4 inline-flex px-5 py-2.5 rounded-xl font-semibold text-white bg-orange-500 hover:bg-orange-600 transition">
         Choose Files
-      </button>
+      </span>
     </div>
 
     <div id="studio-workspace" class="hidden max-w-6xl mx-auto mt-10 grid grid-cols-1 lg:grid-cols-12 gap-8">

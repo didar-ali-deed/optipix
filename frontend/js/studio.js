@@ -82,6 +82,13 @@ window.OptiPixStudio = (() => {
         fileInput.click();
       });
 
+      dropzone.addEventListener("keydown", (e) => {
+        if ((e.key === "Enter" || e.key === " ") && e.target === dropzone) {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+
       ["dragenter", "dragover"].forEach((evt) => {
         dropzone.addEventListener(evt, (e) => {
           e.preventDefault();

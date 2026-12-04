@@ -126,7 +126,7 @@
      class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-900 transition">
      <i data-lucide="sun-moon" class="w-5 h-5"></i>
     </button>
-    <button id="mobile-menu-btn" type="button" aria-label="Open menu"
+    <button id="mobile-menu-btn" type="button" aria-label="Open menu" aria-controls="mobile-menu" aria-expanded="false"
      class="md:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-800">
      <i data-lucide="menu" class="w-5 h-5"></i>
     </button>
@@ -165,7 +165,7 @@
    </div>
 
    <!-- Drag & Drop Zone -->
-   <div id="dropzone"
+   <div id="dropzone" role="button" tabindex="0" aria-label="Image upload area. Press Enter or Space to select images."
     class="max-w-4xl mx-auto rounded-3xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/60 p-8 sm:p-12 text-center cursor-pointer transition hover:border-orange-500 shadow-sm">
     <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple class="hidden" />
     <div
@@ -176,11 +176,10 @@
     <p class="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
      Supports JPG, PNG, WebP, and AVIF • Up to 15 images per batch (15 MB max per file)
     </p>
-    <button type="button" onclick="document.getElementById('file-input').click()"
-     class="mt-5 inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-white bg-orange-500 hover:bg-orange-600 shadow-md shadow-orange-500/20 transition">
+    <span class="mt-5 inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-white bg-orange-500 hover:bg-orange-600 shadow-md shadow-orange-500/20 transition">
      <i data-lucide="folder-open" class="w-4 h-4"></i>
      Select Images
-    </button>
+    </span>
    </div>
 
    <!-- Interactive Studio Workspace (Revealed on upload) -->
