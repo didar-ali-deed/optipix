@@ -1,0 +1,503 @@
+# OptiPix — Free Online Image Compressor, Resizer & Converter
+
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)
+![Frontend](https://img.shields.io/badge/Frontend-Vercel-000000?logo=vercel&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-f97316.svg)
+
+**OptiPix** is a free, privacy-focused online image optimization platform designed to make image compression, resizing, cropping, and format conversion simple, fast, and accessible.
+
+Built with **Python, FastAPI, and Pillow**, OptiPix combines a lightweight, responsive frontend with a dedicated image-processing API. It supports modern image formats, batch processing, customizable compression settings, and high-quality resizing.
+
+The platform follows a decoupled architecture, with a static frontend deployed on **Vercel** and an independent backend hosted on **Render or Hugging Face Spaces**.
+
+No paid APIs, no mandatory subscriptions, and no unnecessary complexity.
+
+---
+
+## Table of Contents
+
+- [Features](#features)
+- [Supported Image Formats](#supported-image-formats)
+- [Technology Stack](#technology-stack)
+- [Project Architecture](#project-architecture)
+- [Getting Started](#getting-started)
+- [API Reference](#api-reference)
+- [Deployment](#deployment)
+- [Security and Privacy](#security-and-privacy)
+- [SEO and Performance](#seo-and-performance)
+- [Testing](#testing)
+- [License](#license)
+
+---
+
+## Features
+
+### 1. Image Compression
+
+Optimize images without unnecessarily sacrificing visual quality.
+
+- Lossy and lossless compression options.
+- Adjustable quality settings from 10–100.
+- JPEG, PNG, WebP, and AVIF support.
+- Original and optimized file-size comparison.
+- Automatic compression statistics.
+- Interactive before-and-after comparison slider.
+- Download optimized images instantly.
+
+**API:** `/api/compress`
+
+### 2. Image Resizing
+
+Resize images with precise dimensions and flexible scaling options.
+
+- Custom width and height.
+- Percentage-based resizing.
+- Maintain original aspect ratio.
+- Preset dimensions for popular social platforms.
+- Multiple resampling algorithms:
+  - Lanczos
+  - Bicubic
+  - Bilinear
+  - Nearest Neighbor
+
+**Included presets:**
+- Instagram Square
+- Instagram Portrait
+- Instagram Story
+- YouTube Thumbnail
+- X (Twitter) Header
+- LinkedIn Banner
+- Open Graph Images
+
+**API:** `/api/resize`
+
+### 3. Image Format Conversion
+
+Convert images between commonly used formats while maintaining image quality.
+
+Supported formats:
+
+- JPG / JPEG
+- PNG
+- WebP
+- AVIF
+
+Additional capabilities:
+
+- PNG transparency preservation where supported.
+- RGBA image handling.
+- Automatic white-background compositing for JPEG exports.
+- Configurable output quality.
+- Optimized output file downloads.
+
+**API:** `/api/convert`
+
+### 4. Interactive Image Cropper
+
+Crop images directly in the browser using an interactive selection interface.
+
+- Drag-to-select cropping.
+- Live crop coordinates.
+- Custom crop dimensions.
+- Automatic EXIF orientation correction.
+- Preview before processing.
+- Download cropped results.
+
+**API:** `/api/crop`
+
+### 5. Bulk Image Processing
+
+Optimize multiple images in a single workflow.
+
+- Upload up to 15 images per batch.
+- Process multiple files with bounded concurrency.
+- Individual image optimization results.
+- Per-file compression statistics.
+- Download individual images.
+- Download all processed images in a ZIP archive.
+
+**API:** `/api/batch`
+
+### 6. Responsive Image Optimization Studio
+
+A clean and intuitive interface designed for desktop, tablet, and mobile devices.
+
+- Light and dark themes.
+- Drag-and-drop uploads.
+- Interactive image previews.
+- Real-time processing feedback.
+- Responsive layouts.
+- Simple download management.
+- Clear error messages and notifications.
+
+---
+
+## Supported Image Formats
+
+| Format | Compression | Resizing | Conversion | Transparency |
+|---|---|---|---|---|
+| JPEG / JPG | Yes | Yes | Yes | No |
+| PNG | Yes | Yes | Yes | Yes |
+| WebP | Yes | Yes | Yes | Yes |
+| AVIF | Yes | Yes | Yes | Yes |
+
+Actual encoding capabilities depend on the installed image-processing libraries and their codec support.
+
+---
+
+## Technology Stack
+
+| Component | Technologies |
+|---|---|
+| Backend | Python 3.11+, FastAPI, Uvicorn |
+| Image Processing | Pillow, pillow-avif-plugin, OpenCV |
+| Numerical Processing | NumPy |
+| Configuration | Pydantic Settings |
+| Frontend | HTML5, CSS3, Vanilla JavaScript |
+| Styling | Tailwind CSS |
+| Icons | Lucide Icons |
+| API Communication | Fetch API |
+| Testing | Pytest, HTTPX |
+| Frontend Hosting | Vercel |
+| Backend Hosting | Render / Hugging Face Spaces |
+| Version Control | Git and GitHub |
+
+---
+
+## Project Architecture
+
+OptiPix uses a decoupled architecture to separate image processing from the user interface.
+
+```text
+optipix/
+│
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── config.py
+│   │   │
+│   │   ├── routers/
+│   │   │   ├── health.py
+│   │   │   ├── compressor.py
+│   │   │   ├── resizer.py
+│   │   │   ├── converter.py
+│   │   │   ├── cropper.py
+│   │   │   └── batch.py
+│   │   │
+│   │   ├── services/
+│   │   │   ├── compression.py
+│   │   │   ├── resizing.py
+│   │   │   ├── conversion.py
+│   │   │   └── validation.py
+│   │   │
+│   │   └── utils/
+│   │       ├── cleanup.py
+│   │       └── rate_limiter.py
+│   │
+│   ├── tests/
+│   ├── requirements.txt
+│   ├── .env.example
+│   ├── render.yaml
+│   ├── Procfile
+│   └── Dockerfile
+│
+├── frontend/
+│   ├── index.html
+│   ├── compress-image.html
+│   ├── resize-image.html
+│   ├── jpg-to-webp.html
+│   ├── png-to-webp.html
+│   ├── webp-to-png.html
+│   ├── crop-image.html
+│   ├── image-converter.html
+│   ├── social-media-resizer.html
+│   │
+│   ├── css/
+│   │   └── styles.css
+│   │
+│   ├── js/
+│   │   ├── api.js
+│   │   ├── ui.js
+│   │   └── studio.js
+│   │
+│   ├── scripts/
+│   │   └── inject-env.js
+│   │
+│   ├── config.js
+│   ├── package.json
+│   ├── vercel.json
+│   ├── robots.txt
+│   └── sitemap.xml
+│
+├── .gitignore
+└── README.md
+```
+
+### Architecture Overview
+
+**Frontend:** Provides the user interface, image previews, upload handling, and interaction with the backend API.
+
+**Backend:** Handles image validation, compression, resizing, cropping, format conversion, and batch processing.
+
+**Processing pipeline:** Uses Pillow and supporting libraries to process uploaded images in temporary storage.
+
+**Deployment:** The frontend and backend operate independently, communicating through HTTP REST APIs.
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+Install the following:
+
+- Python 3.11 or later
+- Node.js and npm
+- Git
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/YOUR_USERNAME/optipix.git
+
+cd optipix
+```
+
+### 2. Configure the Backend
+
+```bash
+cd backend
+
+python -m venv venv
+```
+
+Activate the environment.
+
+**Windows:**
+
+```powershell
+venv\Scripts\activate
+```
+
+**Linux / macOS:**
+
+```bash
+source venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Configure Environment Variables
+
+Create a `.env` file using `.env.example` as a template.
+
+Configure settings such as:
+
+- Maximum upload size.
+- Maximum image dimensions and pixel count.
+- Allowed CORS origins.
+- Temporary file cleanup.
+- Rate-limiting settings.
+
+### 4. Start the FastAPI Server
+
+```bash
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+Access the API documentation:
+
+- API documentation: `http://127.0.0.1:8000/docs`
+- Alternative documentation: `http://127.0.0.1:8000/redoc`
+
+### 5. Start the Frontend
+
+Open the frontend directory and configure its API endpoint to point to your local backend.
+
+Use a local static development server to serve the frontend.
+
+```bash
+cd frontend
+
+npx serve .
+```
+
+Open the local URL provided by the development server.
+
+---
+
+## API Reference
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/health` | Check API availability |
+| POST | `/api/compress` | Compress uploaded images |
+| POST | `/api/resize` | Resize images |
+| POST | `/api/convert` | Convert image formats |
+| POST | `/api/crop` | Crop images |
+| POST | `/api/batch` | Process multiple images |
+
+All image-processing endpoints accept uploaded image data and return processed files or structured batch results, depending on the operation.
+
+Interactive API documentation is available through FastAPI Swagger UI at `/docs`.
+
+---
+
+## Deployment
+
+OptiPix is designed to run using free-tier hosting options, subject to each provider's current usage limits, resource restrictions, and availability.
+
+### Frontend — Vercel
+
+1. Push the frontend code to GitHub.
+2. Import the repository into Vercel.
+3. Set the project root directory to `frontend`.
+4. Configure the backend API URL.
+5. Deploy the project.
+
+### Backend — Render
+
+1. Create a new Web Service.
+2. Connect the GitHub repository.
+3. Set the root directory to `backend`.
+4. Configure the Python build command:
+
+```bash
+pip install -r requirements.txt
+```
+
+5. Configure the start command:
+
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port $PORT
+```
+
+6. Add the required environment variables.
+7. Deploy the service.
+
+### Alternative — Hugging Face Spaces
+
+The backend can also be deployed using a Docker-based Hugging Face Space.
+
+The included Dockerfile provides the container configuration, with the application configured to listen on the required Spaces port.
+
+**Important:** Free hosting availability, sleep behavior, execution limits, and resource quotas can change. Batch processing and large image uploads should be tested against the actual hosting limits.
+
+---
+
+## Security and Privacy
+
+Privacy is a core design principle of OptiPix.
+
+The application is designed around temporary image processing rather than permanent image storage.
+
+Security measures include:
+
+- File signature (magic-byte) validation.
+- Strict allowed-format checks.
+- File size restrictions.
+- Image pixel-count limits.
+- Protection against decompression bombs.
+- Temporary file cleanup.
+- Configurable CORS restrictions.
+- API rate limiting.
+- Secure HTTP response headers.
+- No dependency on paid third-party image-processing APIs.
+
+### Zero-Retention Processing
+
+Uploaded images are processed in temporary storage and are intended to be deleted after processing.
+
+OptiPix does not require a permanent image library or user account for its core processing features.
+
+Actual zero-retention behavior must be verified across application memory, temporary files, hosting logs, backups, and provider infrastructure before making an absolute privacy guarantee.
+
+---
+
+## SEO and Performance
+
+OptiPix is designed with search-engine visibility and performance in mind.
+
+### Dedicated SEO Landing Pages
+
+The platform includes dedicated pages targeting image-related search queries:
+
+- Online Image Compressor
+- Free Image Resizer
+- JPG to WebP Converter
+- PNG to WebP Converter
+- WebP to PNG Converter
+- Online Image Cropper
+- Image Format Converter
+- Social Media Image Resizer
+
+### Technical SEO
+
+- Unique page titles.
+- Descriptive meta descriptions.
+- Canonical URLs.
+- Open Graph metadata.
+- Twitter Card metadata.
+- Structured data using JSON-LD.
+- WebApplication schema.
+- FAQPage schema where appropriate.
+- BreadcrumbList schema.
+- Organization schema.
+- XML sitemap.
+- Robots.txt configuration.
+- Semantic HTML.
+- Mobile-friendly layouts.
+
+### Performance Optimization
+
+- Lightweight frontend architecture.
+- Optimized image previews.
+- Efficient API communication.
+- Browser-side interaction handling.
+- Static page delivery through Vercel CDN.
+- Appropriate caching headers.
+
+---
+
+## Testing
+
+Run the backend test suite using:
+
+```bash
+cd backend
+
+pytest -v
+```
+
+The test suite should cover:
+
+- Image compression.
+- Image resizing.
+- Format conversion.
+- Image cropping.
+- Batch processing.
+- Invalid file uploads.
+- Unsupported image formats.
+- Oversized uploads.
+- Corrupted image files.
+- Temporary file cleanup.
+- API error handling.
+
+---
+
+## License
+
+This project is licensed under the **MIT License**.
+
+You are free to use, modify, distribute, and build upon this project in accordance with the license terms.
+
+---
+
+**OptiPix — Optimize Images. Preserve Quality. Protect Privacy.**
+
+Built with Python and FastAPI.
