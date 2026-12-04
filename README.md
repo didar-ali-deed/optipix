@@ -259,7 +259,7 @@ Install the following:
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/optipix.git
+git clone https://github.com/didar-ali-deed/optipix.git
 
 cd optipix
 ```
