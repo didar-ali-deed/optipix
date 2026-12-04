@@ -71,7 +71,7 @@
             "name": "Are my uploaded images stored on your servers?",
             "acceptedAnswer": {
               "@type": "Answer",
-            "text": "No. Images are processed in volatile memory for the request. OptiPix does not save uploaded or processed images in persistent storage, and the page clears its temporary image data after downloads start. The downloaded copy remains on your device."
+            "text": "OptiPix does not save image files to its persistent file storage. Images are handled in memory for the request, and temporary page data is cleared after downloads start. The service runs on Vercel infrastructure, so platform-level handling follows Vercel policies. Your downloaded copy remains on your device."
             }
           },
           {
@@ -156,14 +156,14 @@
    <div class="text-center max-w-3xl mx-auto mb-10">
     <span
      class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-semibold bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/20 mb-4">
-     100% Free • No Watermarks • Zero File Retention
+     Free to use • No watermarks
     </span>
     <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-tight">
      Smart <span class="bg-gradient-to-r from-orange-500 to-cyan-500 bg-clip-text text-transparent">Image
       Compression</span> &amp; Optimization
     </h1>
     <p class="mt-4 text-base sm:text-lg text-slate-600 dark:text-slate-300">
-     Shrink JPG, PNG, WebP, and AVIF images by up to 85% while preserving crisp visual detail. Compare before and after
+     Compress JPG, PNG, WebP, and AVIF images with adjustable output quality. File-size results depend on the source image and settings. Compare before and after
      in real time or optimize batches in one click.
     </p>
    </div>
@@ -331,7 +331,7 @@
        <i data-lucide="minimize-2" class="w-5 h-5"></i>
       </div>
       <h3 class="font-bold text-lg">Image Compressor</h3>
-      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Reduce JPG, PNG, WebP, and AVIF file weight up to 85%.
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Adjust output quality for JPG, PNG, WebP, and AVIF images; results depend on the source file and settings.
       </p>
      </a>
 
@@ -451,9 +451,7 @@
        <span>Are my uploaded images stored or shared with third parties?</span>
        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
       </summary>
-      <p class="mt-3 text-sm text-slate-600 dark:text-slate-400">No. Images are processed in volatile memory and are not saved
-       to persistent storage. Upload handles close after reading, ZIPs are assembled in browser memory, and page data is
-       cleared after downloads start. Your downloaded copy remains on your device.</p>
+      <p class="mt-3 text-sm text-slate-600 dark:text-slate-400">OptiPix does not save image files to its persistent file storage. Image data is handled in memory for processing, and temporary page data is cleared after downloads start. The service runs on Vercel infrastructure, so platform-level handling follows Vercel policies. Your downloaded copy remains on your device.</p>
      </details>
 
      <details class="group p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
@@ -461,8 +459,7 @@
        <span>Does PNG compression keep transparent backgrounds?</span>
        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
       </summary>
-      <p class="mt-3 text-sm text-slate-600 dark:text-slate-400">Yes. Our adaptive FastOctree quantization preserves
-       full RGBA alpha transparency on PNG, WebP, and AVIF outputs. Converting to JPEG cleanly composites transparent
+      <p class="mt-3 text-sm text-slate-600 dark:text-slate-400">Yes. Our adaptive PNG output supports alpha transparency. Transparency support can vary by selected output format. Converting to JPEG cleanly composites transparent
        pixels onto a white matte.</p>
      </details>
 
@@ -471,9 +468,7 @@
        <span>Why is WebP recommended for websites?</span>
        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
       </summary>
-      <p class="mt-3 text-sm text-slate-600 dark:text-slate-400">WebP delivers 25%–35% smaller file sizes than
-       equivalent JPEG and PNG files while supporting transparency, directly improving Largest Contentful Paint (LCP)
-       and Core Web Vitals.</p>
+      <p class="mt-3 text-sm text-slate-600 dark:text-slate-400">WebP is supported by current browsers and can reduce file size for some images. The result depends on the source and encoding settings; page performance also depends on how images are served.</p>
      </details>
     </div>
    </div>
@@ -487,8 +482,7 @@
    <div>
     <span class="font-extrabold text-lg text-slate-900 dark:text-white">Opti<span
       class="text-orange-500">Pix</span></span>
-    <p class="mt-2 text-xs leading-relaxed">Zero-retention image optimization suite powered by Python FastAPI and
-     Pillow.</p>
+    <p class="mt-2 text-xs leading-relaxed">Image tools powered by Python FastAPI and Pillow. Uploaded files are processed for each request and are not saved to OptiPix persistent file storage.</p>
    </div>
    <div>
     <h4 class="font-bold text-slate-900 dark:text-white mb-2">Compression &amp; Resize</h4>
@@ -510,8 +504,7 @@
    </div>
    <div>
     <h4 class="font-bold text-slate-900 dark:text-white mb-2">Privacy &amp; Architecture</h4>
-    <p class="text-xs leading-relaxed">Uploaded and processed images are kept in volatile memory only and are not saved
-     to persistent storage or sent to external image-processing APIs.</p>
+    <p class="text-xs leading-relaxed">Images are processed by OptiPix for the request and are not saved to OptiPix persistent file storage. The service runs on Vercel infrastructure; review its policies for platform-level handling.</p>
    </div>
   </div>
  </footer>
