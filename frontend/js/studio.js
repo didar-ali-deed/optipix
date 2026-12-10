@@ -1,4 +1,13 @@
 window.OptiPixStudio = (() => {
+  "use strict";
+
+  const MAX_FILE_BYTES = 4 * 1024 * 1024;
+  const MAX_BATCH = 15;
+  const SUPPORTED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
+  const SUPPORTED_EXT = /\.(jpe?g|png|webp|avif)$/i;
+  const CROP_CANVAS_MAX_W = 680;
+  const MIN_CROP_PX = 4;
+
   const state = {
     mode: "compress", // compress | resize | convert | crop | social
     defaultFormat: "AUTO",
@@ -7,12 +16,32 @@ window.OptiPixStudio = (() => {
     downloadedResultIndices: new Set(),
     previewUrl: null,
     revision: 0,
+    abortController: null,
     naturalWidth: 0,
     naturalHeight: 0,
+    cropImage: null,
     cropBox: { x: 0, y: 0, w: 0, h: 0 },
+    cropBoxBeforeDrag: null,
     isDraggingCrop: false,
     dragStart: { x: 0, y: 0 }
   };
+
+  /* ---------- Small helpers ---------- */
+  const $ = (id) => document.getElementById(id);
+  const toast = (message, type = "info") => window.OptiPixUI?.showToast?.(message, type);
+  const revoke = (url) => {
+    if (url) URL.revokeObjectURL(url);
+  };
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  const formatSaved = (pct) => (pct >= 0 ? `-${pct}%` : `+${Math.abs(pct)}%`);
+  const isSupported = (file) => SUPPORTED_TYPES.has(file.type) || SUPPORTED_EXT.test(file.name);
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
 
   function triggerDownload(url, filename) {
     const a = document.createElement("a");
@@ -23,13 +52,13 @@ window.OptiPixStudio = (() => {
     a.remove();
   }
 
+  /* ---------- Cleanup ---------- */
   function clearBrowserMedia() {
     state.revision += 1;
-    const urls = new Set([
-      state.previewUrl,
-      ...state.results.map((result) => result.objectUrl)
-    ].filter(Boolean));
-    urls.forEach((url) => URL.revokeObjectURL(url));
+    state.abortController?.abort();
+    state.abortController = null;
+
+    new Set([state.previewUrl, ...state.results.map((r) => r.objectUrl)]).forEach(revoke);
 
     state.previewUrl = null;
     state.files = [];
@@ -37,18 +66,19 @@ window.OptiPixStudio = (() => {
     state.downloadedResultIndices.clear();
     state.naturalWidth = 0;
     state.naturalHeight = 0;
-    cropImageObj = null;
+    state.cropImage = null;
 
-    const fileInput = document.getElementById("file-input");
+    const fileInput = $("file-input");
     if (fileInput) fileInput.value = "";
-    document.getElementById("studio-workspace")?.classList.add("hidden");
-    document.getElementById("file-queue-list")?.replaceChildren();
-    document.getElementById("compare-before-img")?.removeAttribute("src");
-    document.getElementById("compare-after-img")?.removeAttribute("src");
-    document.getElementById("download-primary-btn")?.classList.add("hidden");
-    document.getElementById("download-all-btn")?.classList.add("hidden");
-    document.getElementById("progress-wrapper")?.classList.add("hidden");
-    const canvas = document.getElementById("crop-canvas");
+    $("studio-workspace")?.classList.add("hidden");
+    $("file-queue-list")?.replaceChildren();
+    $("compare-before-img")?.removeAttribute("src");
+    $("compare-after-img")?.removeAttribute("src");
+    $("download-primary-btn")?.classList.add("hidden");
+    $("download-all-btn")?.classList.add("hidden");
+    $("progress-wrapper")?.classList.add("hidden");
+
+    const canvas = $("crop-canvas");
     if (canvas) {
       canvas.width = 0;
       canvas.height = 0;
@@ -69,10 +99,11 @@ window.OptiPixStudio = (() => {
     state.downloadedResultIndices.add(index);
     if (state.downloadedResultIndices.size === state.results.length) {
       clearAfterDownload();
-      window.OptiPixUI.showToast("Downloads started. Temporary images cleared from this page.", "success");
+      toast("Downloads started. Temporary images cleared from this page.", "success");
     }
   }
 
+  /* ---------- ZIP (store-only, no dependencies) ---------- */
   function crc32(bytes) {
     if (!crc32.table) {
       crc32.table = new Uint32Array(256);
@@ -92,6 +123,8 @@ window.OptiPixStudio = (() => {
     return (crc ^ 0xffffffff) >>> 0;
   }
 
+  const safeZipName = (name) => String(name || "optimized-image").replace(/[\\/:*?"<>|]+/g, "_");
+
   async function createZipBlob(results) {
     const encoder = new TextEncoder();
     const bodyParts = [];
@@ -101,12 +134,11 @@ window.OptiPixStudio = (() => {
 
     for (const result of results) {
       const bytes = new Uint8Array(await result.blob.arrayBuffer());
-      const baseName = result.filename || "optimized-image";
+      const baseName = safeZipName(result.filename);
       const duplicateCount = (names.get(baseName) || 0) + 1;
       names.set(baseName, duplicateCount);
-      const filename = duplicateCount === 1
-        ? baseName
-        : `${baseName.replace(/(\.[^.]+)?$/, `_${duplicateCount}$1`)}`;
+      const filename =
+        duplicateCount === 1 ? baseName : baseName.replace(/(\.[^.]+)?$/, `_${duplicateCount}$1`);
       const name = encoder.encode(filename);
       const checksum = crc32(bytes);
 
@@ -114,9 +146,9 @@ window.OptiPixStudio = (() => {
       const localView = new DataView(localHeader.buffer);
       localView.setUint32(0, 0x04034b50, true);
       localView.setUint16(4, 20, true);
-      localView.setUint16(6, 0x0800, true);
-      localView.setUint16(8, 0, true);
-      localView.setUint16(12, 0x21, true);
+      localView.setUint16(6, 0x0800, true); // UTF-8 names
+      localView.setUint16(8, 0, true); // stored
+      localView.setUint16(12, 0x21, true); // date: 1980-01-01
       localView.setUint32(14, checksum, true);
       localView.setUint32(18, bytes.length, true);
       localView.setUint32(22, bytes.length, true);
@@ -153,18 +185,19 @@ window.OptiPixStudio = (() => {
     return new Blob([...bodyParts, ...directoryParts, endRecord], { type: "application/zip" });
   }
 
+  /* ---------- Init ---------- */
   function init(options = {}) {
     state.mode = options.mode || "compress";
     state.defaultFormat = options.defaultFormat || "AUTO";
 
-    const dropzone = document.getElementById("dropzone");
-    const fileInput = document.getElementById("file-input");
-    const qualitySlider = document.getElementById("quality-slider");
-    const qualityVal = document.getElementById("quality-value");
-    const formatSelect = document.getElementById("format-select");
-    const processBtn = document.getElementById("process-btn");
-    const downloadAllBtn = document.getElementById("download-all-btn");
-    const clearBtn = document.getElementById("clear-btn");
+    const dropzone = $("dropzone");
+    const fileInput = $("file-input");
+    const qualitySlider = $("quality-slider");
+    const qualityVal = $("quality-value");
+    const formatSelect = $("format-select");
+    const processBtn = $("process-btn");
+    const downloadAllBtn = $("download-all-btn");
+    const clearBtn = $("clear-btn");
 
     if (formatSelect && state.defaultFormat !== "AUTO") {
       formatSelect.value = state.defaultFormat;
@@ -176,11 +209,11 @@ window.OptiPixStudio = (() => {
       });
     }
 
-    // Aspect ratio lock listeners for Resizer
-    const widthInput = document.getElementById("resize-width");
-    const heightInput = document.getElementById("resize-height");
-    const lockRatio = document.getElementById("maintain-aspect");
-    const presetSelect = document.getElementById("preset-select");
+    // Aspect ratio lock for the resizer
+    const widthInput = $("resize-width");
+    const heightInput = $("resize-height");
+    const lockRatio = $("maintain-aspect");
+    const presetSelect = $("preset-select");
 
     if (widthInput && heightInput && lockRatio) {
       widthInput.addEventListener("input", () => {
@@ -208,7 +241,7 @@ window.OptiPixStudio = (() => {
       });
     }
 
-    // Drag and Drop events
+    // Drag and drop
     if (dropzone && fileInput) {
       dropzone.addEventListener("click", (e) => {
         if (e.target.closest("button") || e.target.tagName === "INPUT") return;
@@ -232,6 +265,8 @@ window.OptiPixStudio = (() => {
       ["dragleave", "drop"].forEach((evt) => {
         dropzone.addEventListener(evt, (e) => {
           e.preventDefault();
+          // Ignore dragleave fired when moving onto a child element (prevents flicker)
+          if (evt === "dragleave" && dropzone.contains(e.relatedTarget)) return;
           dropzone.classList.remove("dropzone-active");
         });
       });
@@ -249,98 +284,89 @@ window.OptiPixStudio = (() => {
       });
     }
 
-    if (processBtn) {
-      processBtn.addEventListener("click", runProcessing);
-    }
+    processBtn?.addEventListener("click", runProcessing);
+    downloadAllBtn?.addEventListener("click", downloadAllAsZip);
+    clearBtn?.addEventListener("click", clearBrowserMedia);
 
-    if (downloadAllBtn) {
-      downloadAllBtn.addEventListener("click", downloadAllAsZip);
-    }
-
-    if (clearBtn) {
-      clearBtn.addEventListener("click", resetWorkspace);
-    }
-
-    if (state.mode === "crop") {
-      setupCropCanvas();
-    }
+    if (state.mode === "crop") setupCropCanvas();
   }
 
+  /* ---------- File intake ---------- */
   function handleFiles(incoming) {
-    const maxFileBytes = 4 * 1024 * 1024;
-    const valid = incoming.filter((f) => f.type.startsWith("image/") && f.size <= maxFileBytes);
+    const valid = incoming.filter((f) => isSupported(f) && f.size <= MAX_FILE_BYTES);
     if (!valid.length) {
-      window.OptiPixUI.showToast("Choose JPG, PNG, WebP, or AVIF images up to 4 MB each.", "error");
+      toast("Choose JPG, PNG, WebP, or AVIF images up to 4 MB each.", "error");
       return;
     }
 
+    const limit = state.mode === "crop" ? 1 : MAX_BATCH;
     if (valid.length < incoming.length) {
-      window.OptiPixUI.showToast("Some files were skipped. Images must be 4 MB or smaller.", "info");
+      toast("Some files were skipped. Use JPG, PNG, WebP, or AVIF images up to 4 MB.", "info");
+    } else if (valid.length > limit) {
+      toast(`Only the first ${limit} image${limit > 1 ? "s were" : " was"} added.`, "info");
     }
 
     clearBrowserMedia();
-    state.files = state.mode === "crop" ? [valid[0]] : valid.slice(0, 15);
+    state.files = valid.slice(0, limit);
 
-    const workspace = document.getElementById("studio-workspace");
-    if (workspace) workspace.classList.remove("hidden");
+    $("studio-workspace")?.classList.remove("hidden");
 
-    const fileCountEl = document.getElementById("selected-count");
-    if (fileCountEl) {
-      fileCountEl.textContent = `${state.files.length} image${state.files.length > 1 ? "s" : ""} ready`;
+    const countEl = $("selected-count");
+    if (countEl) {
+      countEl.textContent = `${state.files.length} image${state.files.length > 1 ? "s" : ""} ready`;
     }
+    $("download-all-btn")?.classList.add("hidden");
 
-    const batchBtn = document.getElementById("download-all-btn");
-    if (batchBtn) {
-      batchBtn.classList.add("hidden");
-    }
-
-    // Load primary preview
+    // Primary preview
     const firstFile = state.files[0];
     const revision = state.revision;
     const origUrl = URL.createObjectURL(firstFile);
     state.previewUrl = origUrl;
+
     const imgObj = new Image();
     imgObj.onload = () => {
       if (revision !== state.revision) return;
       state.naturalWidth = imgObj.naturalWidth;
       state.naturalHeight = imgObj.naturalHeight;
 
-      const dimEl = document.getElementById("original-dimensions");
+      const dimEl = $("original-dimensions");
       if (dimEl) dimEl.textContent = `${state.naturalWidth} × ${state.naturalHeight} px`;
 
-      const sizeEl = document.getElementById("stat-original-size");
+      const sizeEl = $("stat-original-size");
       if (sizeEl) sizeEl.textContent = window.OptiPixAPI.formatBytes(firstFile.size);
 
-      const widthInput = document.getElementById("resize-width");
-      const heightInput = document.getElementById("resize-height");
+      const widthInput = $("resize-width");
+      const heightInput = $("resize-height");
       if (widthInput && !widthInput.value) widthInput.value = state.naturalWidth;
       if (heightInput && !heightInput.value) heightInput.value = state.naturalHeight;
 
-      const beforeImg = document.getElementById("compare-before-img");
-      const afterImg = document.getElementById("compare-after-img");
+      const beforeImg = $("compare-before-img");
+      const afterImg = $("compare-after-img");
       if (beforeImg) beforeImg.src = origUrl;
-      if (afterImg) afterImg.src = origUrl;
+      if (afterImg && !state.results.length) afterImg.src = origUrl;
 
-      if (state.mode === "crop") {
-        drawCropImage(imgObj);
-      }
+      if (state.mode === "crop") drawCropImage(imgObj);
+    };
+    imgObj.onerror = () => {
+      if (revision !== state.revision) return;
+      toast("This image could not be read. Try another file.", "error");
+      clearBrowserMedia();
     };
     imgObj.src = origUrl;
 
     renderQueueList();
-    // Auto-process single images for instant TinyPNG/Squoosh-like feedback
-    if (state.mode !== "crop") {
-      runProcessing();
-    }
+    // Auto-process for instant feedback; crop waits for the user to pick an area
+    if (state.mode !== "crop") runProcessing();
   }
 
+  /* ---------- Request building ---------- */
   function buildFormDataForFile(file) {
     const fd = new FormData();
     fd.append("file", file);
 
-    const quality = document.getElementById("quality-slider")?.value || "80";
-    const lossless = document.getElementById("lossless-toggle")?.checked ? "true" : "false";
-    const format = document.getElementById("format-select")?.value || state.defaultFormat || "AUTO";
+    const quality = $("quality-slider")?.value || "80";
+    const lossless = $("lossless-toggle")?.checked ? "true" : "false";
+    const format = $("format-select")?.value || state.defaultFormat || "AUTO";
 
     if (state.mode === "compress") {
       fd.append("quality", quality);
@@ -350,12 +376,12 @@ window.OptiPixStudio = (() => {
     }
 
     if (state.mode === "resize" || state.mode === "social") {
-      const w = document.getElementById("resize-width")?.value;
-      const h = document.getElementById("resize-height")?.value;
-      const pct = document.getElementById("resize-percent")?.value;
-      const lock = document.getElementById("maintain-aspect")?.checked ? "true" : "false";
-      const preset = document.getElementById("preset-select")?.value || "";
-      const algo = document.getElementById("resize-algo")?.value || "lanczos";
+      const w = $("resize-width")?.value;
+      const h = $("resize-height")?.value;
+      const pct = $("resize-percent")?.value;
+      const lock = $("maintain-aspect")?.checked ? "true" : "false";
+      const preset = $("preset-select")?.value || "";
+      const algo = $("resize-algo")?.value || "lanczos";
 
       if (preset) fd.append("preset", preset);
       if (pct) fd.append("percentage", pct);
@@ -376,14 +402,10 @@ window.OptiPixStudio = (() => {
     }
 
     if (state.mode === "crop") {
-      const x = document.getElementById("crop-x")?.value || "0";
-      const y = document.getElementById("crop-y")?.value || "0";
-      const w = document.getElementById("crop-w")?.value || String(state.naturalWidth);
-      const h = document.getElementById("crop-h")?.value || String(state.naturalHeight);
-      fd.append("x", x);
-      fd.append("y", y);
-      fd.append("width", w);
-      fd.append("height", h);
+      fd.append("x", $("crop-x")?.value || "0");
+      fd.append("y", $("crop-y")?.value || "0");
+      fd.append("width", $("crop-w")?.value || String(state.naturalWidth));
+      fd.append("height", $("crop-h")?.value || String(state.naturalHeight));
       fd.append("quality", quality);
       fd.append("output_format", format);
       return { endpoint: "/api/crop", formData: fd };
@@ -392,23 +414,39 @@ window.OptiPixStudio = (() => {
     return { endpoint: "/api/compress", formData: fd };
   }
 
+  /* ---------- Processing ---------- */
   async function runProcessing() {
     if (!state.files.length) return;
 
-    const btn = document.getElementById("process-btn");
-    const progressWrap = document.getElementById("progress-wrapper");
-    const progressBar = document.getElementById("progress-bar");
-    const progressText = document.getElementById("progress-text");
+    // Cancel any run in flight so two runs never write into the same state
+    state.abortController?.abort();
+    const controller = new AbortController();
+    state.abortController = controller;
+    const revision = state.revision;
+    const isStale = () => revision !== state.revision || controller.signal.aborted;
+
+    const btn = $("process-btn");
+    const progressWrap = $("progress-wrapper");
+    const progressBar = $("progress-bar");
+    const progressText = $("progress-text");
 
     if (btn) {
       btn.disabled = true;
+      btn.setAttribute("aria-busy", "true");
       btn.classList.add("opacity-60");
     }
-    if (progressWrap) progressWrap.classList.remove("hidden");
+    progressWrap?.classList.remove("hidden");
 
+    // Release previous outputs (prevents blob leaks on re-run)
+    state.results.forEach((r) => revoke(r.objectUrl));
     state.results = [];
+    state.downloadedResultIndices.clear();
+    const afterImg = $("compare-after-img");
+    if (afterImg && state.previewUrl) afterImg.src = state.previewUrl;
+
     let totalOrig = 0;
     let totalProc = 0;
+    let failed = false;
 
     try {
       for (let i = 0; i < state.files.length; i++) {
@@ -421,14 +459,18 @@ window.OptiPixStudio = (() => {
         }
 
         const { endpoint, formData } = buildFormDataForFile(file);
-        const res = await window.OptiPixAPI.postForm(endpoint, formData);
+        const res = await window.OptiPixAPI.postForm(endpoint, formData, { signal: controller.signal });
+
+        if (isStale()) {
+          revoke(res.objectUrl);
+          return;
+        }
+
         state.results.push(res);
-        totalOrig += res.originalSize;
+        totalOrig += file.size; // client value is always available (no CORS dependency)
         totalProc += res.processedSize;
 
-        if (i === 0) {
-          updatePrimaryComparison(res);
-        }
+        if (i === 0) updatePrimaryComparison(res);
         if (progressBar) {
           progressBar.style.width = `${Math.round(((i + 1) / state.files.length) * 100)}%`;
         }
@@ -436,30 +478,37 @@ window.OptiPixStudio = (() => {
 
       updateSummaryStats(totalOrig, totalProc);
       renderQueueList();
-      const downloadAllBtn = document.getElementById("download-all-btn");
-      if (downloadAllBtn) downloadAllBtn.classList.toggle("hidden", state.results.length < 2);
-      window.OptiPixUI.showToast("Optimization complete!", "success");
+      $("download-all-btn")?.classList.toggle("hidden", state.results.length < 2);
+      toast("Optimization complete!", "success");
     } catch (err) {
-      window.OptiPixUI.showToast(err.message || "Processing failed.", "error");
+      if (isStale() || err.name === "AbortError") return;
+      failed = true;
+      renderQueueList(); // show any partial results
+      toast(err.message || "Processing failed.", "error");
     } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.classList.remove("opacity-60");
+      // Only the latest run may touch shared UI
+      if (state.abortController === controller) {
+        state.abortController = null;
+        if (btn) {
+          btn.disabled = false;
+          btn.removeAttribute("aria-busy");
+          btn.classList.remove("opacity-60");
+        }
+        if (progressText) progressText.textContent = failed ? "Failed" : "Complete";
       }
-      if (progressText) progressText.textContent = "Complete";
     }
   }
 
   function updatePrimaryComparison(res) {
-    const afterImg = document.getElementById("compare-after-img");
+    const afterImg = $("compare-after-img");
     if (afterImg) afterImg.src = res.objectUrl;
 
-    const outDim = document.getElementById("output-dimensions");
+    const outDim = $("output-dimensions");
     if (outDim && res.width && res.height) {
-      outDim.textContent = `${res.width} × ${res.height} px (${res.outputFormat})`;
+      outDim.textContent = `${res.width} × ${res.height} px${res.outputFormat ? ` (${res.outputFormat})` : ""}`;
     }
 
-    const dlBtn = document.getElementById("download-primary-btn");
+    const dlBtn = $("download-primary-btn");
     if (dlBtn) {
       dlBtn.classList.remove("hidden");
       dlBtn.onclick = () => downloadResult(res);
@@ -467,52 +516,63 @@ window.OptiPixStudio = (() => {
   }
 
   function updateSummaryStats(origBytes, procBytes) {
-    const origEl = document.getElementById("stat-original-size");
-    const procEl = document.getElementById("stat-processed-size");
-    const savedEl = document.getElementById("stat-saved-percent");
+    const origEl = $("stat-original-size");
+    const procEl = $("stat-processed-size");
+    const savedEl = $("stat-saved-percent");
 
     if (origEl) origEl.textContent = window.OptiPixAPI.formatBytes(origBytes);
     if (procEl) procEl.textContent = window.OptiPixAPI.formatBytes(procBytes);
 
     if (savedEl) {
-      const pct = origBytes > 0 ? (((origBytes - procBytes) / origBytes) * 100).toFixed(1) : "0.0";
-      savedEl.textContent = Number(pct) >= 0 ? `-${pct}%` : `+${Math.abs(Number(pct))}%`;
+      const pct = origBytes > 0 ? Number((((origBytes - procBytes) / origBytes) * 100).toFixed(1)) : 0;
+      savedEl.textContent = formatSaved(pct);
     }
   }
 
+  /* ---------- Queue list (DOM APIs only, no innerHTML) ---------- */
   function renderQueueList() {
-    const list = document.getElementById("file-queue-list");
+    const list = $("file-queue-list");
     if (!list) return;
-    list.innerHTML = "";
+    list.replaceChildren();
 
     state.files.forEach((file, idx) => {
       const res = state.results[idx];
-      const row = document.createElement("div");
-      row.className =
-        "flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700";
+      const row = el(
+        "div",
+        "flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700"
+      );
 
-      const left = document.createElement("div");
-      left.className = "min-w-0 flex-1";
-      left.innerHTML = `
-        <p class="text-sm font-semibold truncate">${file.name}</p>
-        <p class="text-xs text-slate-500 dark:text-slate-400">
-          Original: ${window.OptiPixAPI.formatBytes(file.size)}
-          ${
-            res
-              ? ` → <span class="text-cyan-600 dark:text-cyan-400 font-semibold">${window.OptiPixAPI.formatBytes(res.processedSize)}</span> (${res.savedPercent >= 0 ? `-${res.savedPercent}%` : `+${Math.abs(res.savedPercent)}%`})`
-              : " • Pending"
-          }
-        </p>
-      `;
+      const left = el("div", "min-w-0 flex-1");
+      const nameEl = el("p", "text-sm font-semibold truncate", file.name);
+      nameEl.title = file.name;
+
+      const meta = el("p", "text-xs text-slate-500 dark:text-slate-400");
+      meta.append(`Original: ${window.OptiPixAPI.formatBytes(file.size)}`);
+      if (res) {
+        meta.append(" → ");
+        meta.append(
+          el(
+            "span",
+            "text-cyan-600 dark:text-cyan-400 font-semibold",
+            window.OptiPixAPI.formatBytes(res.processedSize)
+          )
+        );
+        meta.append(` (${formatSaved(res.savedPercent)})`);
+      } else {
+        meta.append(" • Pending");
+      }
+
+      left.append(nameEl, meta);
       row.appendChild(left);
 
       if (res) {
-        const dl = document.createElement("button");
+        const dl = el(
+          "button",
+          "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-orange-500 hover:bg-orange-600 text-white transition",
+          "Download"
+        );
         dl.type = "button";
-        dl.className =
-          "px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-orange-500 hover:bg-orange-600 text-white transition";
-        dl.textContent = "Download";
-        dl.onclick = () => downloadResult(res);
+        dl.addEventListener("click", () => downloadResult(res));
         row.appendChild(dl);
       }
 
@@ -523,70 +583,94 @@ window.OptiPixStudio = (() => {
   async function downloadAllAsZip() {
     if (!state.results.length || state.results.length !== state.files.length) return;
     try {
-      window.OptiPixUI.showToast("Preparing a temporary ZIP in your browser...", "info");
+      toast("Preparing a temporary ZIP in your browser...", "info");
       const zipUrl = URL.createObjectURL(await createZipBlob(state.results));
       triggerDownload(zipUrl, "optipix_optimized_images.zip");
-      window.setTimeout(() => URL.revokeObjectURL(zipUrl), 1200);
+      window.setTimeout(() => revoke(zipUrl), 1200);
       clearAfterDownload();
-      window.OptiPixUI.showToast("Download started. Temporary images cleared from this page.", "success");
+      toast("Download started. Temporary images cleared from this page.", "success");
     } catch (err) {
-      window.OptiPixUI.showToast(err.message || "Could not prepare the ZIP download.", "error");
+      toast(err.message || "Could not prepare the ZIP download.", "error");
     }
   }
 
-  // Interactive HTML5 Canvas Cropper
-  let cropImageObj = null;
-  function setupCropCanvas() {
-    const canvas = document.getElementById("crop-canvas");
-    if (!canvas) return;
+  /* ---------- Interactive canvas cropper ---------- */
+  function syncCropInputs() {
+    const canvas = $("crop-canvas");
+    const img = state.cropImage;
+    if (!canvas || !img || !canvas.width || !canvas.height) return;
 
-    const syncInputsFromBox = () => {
-      if (!cropImageObj) return;
-      const scaleX = cropImageObj.naturalWidth / canvas.width;
-      const scaleY = cropImageObj.naturalHeight / canvas.height;
-      const xEl = document.getElementById("crop-x");
-      const yEl = document.getElementById("crop-y");
-      const wEl = document.getElementById("crop-w");
-      const hEl = document.getElementById("crop-h");
-      if (xEl) xEl.value = Math.round(state.cropBox.x * scaleX);
-      if (yEl) yEl.value = Math.round(state.cropBox.y * scaleY);
-      if (wEl) wEl.value = Math.max(1, Math.round(state.cropBox.w * scaleX));
-      if (hEl) hEl.value = Math.max(1, Math.round(state.cropBox.h * scaleY));
+    const scaleX = img.naturalWidth / canvas.width;
+    const scaleY = img.naturalHeight / canvas.height;
+    const { x, y, w, h } = state.cropBox;
+    const set = (id, value) => {
+      const input = $(id);
+      if (input) input.value = value;
+    };
+    set("crop-x", Math.round(x * scaleX));
+    set("crop-y", Math.round(y * scaleY));
+    set("crop-w", Math.max(1, Math.round(w * scaleX)));
+    set("crop-h", Math.max(1, Math.round(h * scaleY)));
+  }
+
+  function setupCropCanvas() {
+    const canvas = $("crop-canvas");
+    if (!canvas) return;
+    canvas.style.touchAction = "none"; // let pointer events drive the selection on touch screens
+
+    // Map pointer position to canvas pixels (the canvas may be CSS-scaled)
+    const toCanvasPoint = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = rect.width ? canvas.width / rect.width : 1;
+      const scaleY = rect.height ? canvas.height / rect.height : 1;
+      return {
+        x: clamp((e.clientX - rect.left) * scaleX, 0, canvas.width),
+        y: clamp((e.clientY - rect.top) * scaleY, 0, canvas.height)
+      };
     };
 
     canvas.addEventListener("pointerdown", (e) => {
-      const rect = canvas.getBoundingClientRect();
+      if (!state.cropImage) return;
+      canvas.setPointerCapture(e.pointerId);
       state.isDraggingCrop = true;
-      state.dragStart = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-      state.cropBox = { x: state.dragStart.x, y: state.dragStart.y, w: 10, h: 10 };
+      state.cropBoxBeforeDrag = { ...state.cropBox };
+      state.dragStart = toCanvasPoint(e);
+      state.cropBox = { x: state.dragStart.x, y: state.dragStart.y, w: 0, h: 0 };
     });
 
     canvas.addEventListener("pointermove", (e) => {
       if (!state.isDraggingCrop) return;
-      const rect = canvas.getBoundingClientRect();
-      const curX = Math.max(0, Math.min(canvas.width, e.clientX - rect.left));
-      const curY = Math.max(0, Math.min(canvas.height, e.clientY - rect.top));
+      const cur = toCanvasPoint(e);
       state.cropBox = {
-        x: Math.min(state.dragStart.x, curX),
-        y: Math.min(state.dragStart.y, curY),
-        w: Math.abs(curX - state.dragStart.x),
-        h: Math.abs(curY - state.dragStart.y)
+        x: Math.min(state.dragStart.x, cur.x),
+        y: Math.min(state.dragStart.y, cur.y),
+        w: Math.abs(cur.x - state.dragStart.x),
+        h: Math.abs(cur.y - state.dragStart.y)
       };
       redrawCropOverlay();
-      syncInputsFromBox();
+      syncCropInputs();
     });
 
-    window.addEventListener("pointerup", () => {
+    const endDrag = () => {
+      if (!state.isDraggingCrop) return;
       state.isDraggingCrop = false;
-    });
+      // A plain click (tiny selection) restores the previous box instead of a 1px crop
+      if (state.cropBox.w < MIN_CROP_PX || state.cropBox.h < MIN_CROP_PX) {
+        state.cropBox = state.cropBoxBeforeDrag || state.cropBox;
+        redrawCropOverlay();
+        syncCropInputs();
+      }
+    };
+    canvas.addEventListener("pointerup", endDrag);
+    canvas.addEventListener("pointercancel", endDrag);
   }
 
   function drawCropImage(imgObj) {
-    cropImageObj = imgObj;
-    const canvas = document.getElementById("crop-canvas");
+    state.cropImage = imgObj;
+    const canvas = $("crop-canvas");
     if (!canvas) return;
-    const maxW = 680;
-    const scale = Math.min(1, maxW / imgObj.naturalWidth);
+
+    const scale = Math.min(1, CROP_CANVAS_MAX_W / imgObj.naturalWidth);
     canvas.width = Math.round(imgObj.naturalWidth * scale);
     canvas.height = Math.round(imgObj.naturalHeight * scale);
     state.cropBox = {
@@ -596,31 +680,30 @@ window.OptiPixStudio = (() => {
       h: Math.round(canvas.height * 0.8)
     };
     redrawCropOverlay();
-    const xEl = document.getElementById("crop-x");
-    const yEl = document.getElementById("crop-y");
-    const wEl = document.getElementById("crop-w");
-    const hEl = document.getElementById("crop-h");
-    if (xEl) xEl.value = Math.round(imgObj.naturalWidth * 0.1);
-    if (yEl) yEl.value = Math.round(imgObj.naturalHeight * 0.1);
-    if (wEl) wEl.value = Math.round(imgObj.naturalWidth * 0.8);
-    if (hEl) hEl.value = Math.round(imgObj.naturalHeight * 0.8);
+    syncCropInputs();
   }
 
   function redrawCropOverlay() {
-    const canvas = document.getElementById("crop-canvas");
-    if (!canvas || !cropImageObj) return;
+    const canvas = $("crop-canvas");
+    const img = state.cropImage;
+    if (!canvas || !img) return;
+
     const ctx = canvas.getContext("2d");
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(cropImageObj, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     ctx.fillStyle = "rgba(15, 23, 42, 0.52)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+
     const { x, y, w, h } = state.cropBox;
+    if (w < 1 || h < 1) return;
+
+    // Redraw the selected region undimmed
     ctx.drawImage(
-      cropImageObj,
-      (x / canvas.width) * cropImageObj.naturalWidth,
-      (y / canvas.height) * cropImageObj.naturalHeight,
-      (w / canvas.width) * cropImageObj.naturalWidth,
-      (h / canvas.height) * cropImageObj.naturalHeight,
+      img,
+      (x / canvas.width) * img.naturalWidth,
+      (y / canvas.height) * img.naturalHeight,
+      (w / canvas.width) * img.naturalWidth,
+      (h / canvas.height) * img.naturalHeight,
       x,
       y,
       w,
@@ -629,10 +712,6 @@ window.OptiPixStudio = (() => {
     ctx.strokeStyle = "#f97316";
     ctx.lineWidth = 2.5;
     ctx.strokeRect(x, y, w, h);
-  }
-
-  function resetWorkspace() {
-    clearBrowserMedia();
   }
 
   return { init };
