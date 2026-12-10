@@ -1,76 +1,83 @@
 {
-  "version": 2,
-  "builds": [
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": null,
+  "outputDirectory": "frontend",
+  "trailingSlash": false,
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 60
+    }
+  },
+  "redirects": [
     {
-      "src": "api/index.py",
-      "use": "@vercel/python",
-      "config": {
-        "maxDuration": 60
-      }
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
     },
     {
-      "src": "frontend/**",
-      "use": "@vercel/static"
+      "source": "/((?!googlef2d797e53aa5a1b2).+)\\.html",
+      "destination": "/$1",
+      "permanent": true
     }
   ],
-  "routes": [
+  "rewrites": [
     {
-      "src": "^/googlef2d797e53aa5a1b2\\.html$",
-      "dest": "/frontend/googlef2d797e53aa5a1b2.html"
+      "source": "/api/(.*)",
+      "destination": "/api/index"
     },
     {
-      "src": "^/(.+)\\.html$",
-      "status": 308,
-      "headers": {
-        "Location": "/$1"
-      }
+      "source": "/(health|docs|redoc|openapi\\.json)",
+      "destination": "/api/index"
     },
     {
-      "src": "^/(.+)/$",
-      "status": 308,
-      "headers": {
-        "Location": "/$1"
-      }
+      "source": "/([^/.]+)",
+      "destination": "/$1.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/((?!api/).*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=()"
+        }
+      ]
     },
     {
-      "src": "/api/(.*)",
-      "dest": "/api/index.py",
-      "headers": {
-        "X-Robots-Tag": "noindex, nofollow"
-      }
+      "source": "/(css|js)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600, stale-while-revalidate=86400"
+        }
+      ]
     },
     {
-      "src": "/health",
-      "dest": "/api/index.py",
-      "headers": {
-        "X-Robots-Tag": "noindex, nofollow"
-      }
-    },
-    {
-      "src": "/docs",
-      "dest": "/api/index.py",
-      "headers": {
-        "X-Robots-Tag": "noindex, nofollow"
-      }
-    },
-    {
-      "src": "/openapi.json",
-      "dest": "/api/index.py",
-      "headers": {
-        "X-Robots-Tag": "noindex, nofollow"
-      }
-    },
-    {
-      "src": "^/$",
-      "dest": "/frontend/index.html"
-    },
-    {
-      "src": "^/([^/.]+)$",
-      "dest": "/frontend/$1.html"
-    },
-    {
-      "src": "^/(.*)$",
-      "dest": "/frontend/$1"
+      "source": "/(api/.*|health|docs|redoc|openapi\\.json)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
     }
   ]
 }

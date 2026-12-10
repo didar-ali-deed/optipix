@@ -1,5 +1,6 @@
-fastapi==0.115.6
-python-multipart==0.0.19
-pydantic-settings==2.6.1
-pillow==11.0.0
-pillow-avif-plugin==1.4.6
+# Python 3.11 or newer is required (Pillow 13 dropped Python 3.10).
+# AVIF is built into Pillow 11.3+, so pillow-avif-plugin is no longer needed.
+fastapi==0.165.1
+python-multipart==0.0.34
+pydantic-settings==2.16.4
+pillow==13.0.0
