@@ -5,14 +5,30 @@ __pycache__/
 .venv/
 venv/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+build/
+dist/
 
-# Environment variables
+# Environment variables (keep the committed .env.example templates)
 .env
-backend/.env
+.env.*
+!.env.example
 
-# OS & Editors
+# Node and frontend tooling
+node_modules/
+npm-debug.log*
+
+# Logs
+*.log
+
+# OS and editors
 .DS_Store
 Thumbs.db
+Desktop.ini
 .vscode/
 .idea/
 
