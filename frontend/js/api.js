@@ -1,85 +1,191 @@
 window.OptiPixAPI = (() => {
+  "use strict";
+
+  const DEFAULTS = Object.freeze({
+    timeoutMs: 60000, // image processing can be slow on free tiers
+    healthTimeoutMs: 8000,
+    retries: 1, // retry once on network failure or 502/503/504 (cold start)
+    retryDelayMs: 2500
+  });
+  const RETRY_STATUS = new Set([502, 503, 504]);
+  const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
   const getBaseUrl = () => {
     const cfg = window.OPTIPX_CONFIG || {};
-    const localApi = ["localhost", "127.0.0.1"].includes(window.location.hostname)
-      ? "http://127.0.0.1:8000"
-      : "";
-    return (cfg.API_BASE_URL || localApi).replace(/\/+$/, "");
+    const localApi = LOCAL_HOSTS.has(window.location.hostname) ? "http://127.0.0.1:8000" : "";
+    return String(cfg.API_BASE_URL || localApi).replace(/\/+$/, "");
   };
 
+  const toNumber = (value, fallback = 0) => {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : fallback;
+  };
+
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
   function formatBytes(bytes) {
-    const num = Number(bytes) || 0;
+    const num = Math.abs(toNumber(bytes));
     if (num === 0) return "0 B";
     const k = 1024;
-    const sizes = ["B", "KB", "MB", "GB"];
-    const i = Math.floor(Math.log(Math.abs(num)) / Math.log(k));
+    const sizes = ["B", "KB", "MB", "GB", "TB"];
+    const i = Math.min(Math.max(Math.floor(Math.log(num) / Math.log(k)), 0), sizes.length - 1);
     return `${parseFloat((num / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
   }
 
   function extractFilename(disposition, fallback) {
     if (!disposition) return fallback;
-    const match = disposition.match(/filename="?([^"]+)"?/i);
-    return match && match[1] ? match[1] : fallback;
+
+    // RFC 5987: filename*=UTF-8''my%20file.webp (takes precedence)
+    const encoded = disposition.match(/filename\*\s*=\s*[^']*'[^']*'([^;]+)/i);
+    if (encoded && encoded[1]) {
+      try {
+        return decodeURIComponent(encoded[1].trim());
+      } catch (_) {
+        /* fall through to plain filename */
+      }
+    }
+
+    const plain = disposition.match(/filename\s*=\s*"?([^";]+)"?/i);
+    return plain && plain[1] ? plain[1].trim() : fallback;
   }
 
-  async function postForm(endpoint, formData) {
-    const url = `${getBaseUrl()}${endpoint}`;
-    let response;
+  // FastAPI returns `detail` as a string, an object, or a list of validation errors.
+  function normalizeDetail(detail, fallback) {
+    if (!detail) return fallback;
+    if (typeof detail === "string") return detail;
+    if (Array.isArray(detail)) {
+      const msgs = detail.map((d) => (d && d.msg ? d.msg : String(d))).filter(Boolean);
+      return msgs.length ? msgs.join("; ") : fallback;
+    }
+    if (typeof detail === "object" && detail.message) return String(detail.message);
+    return fallback;
+  }
+
+  async function readError(response) {
+    const fallback = `Server error (${response.status}${response.statusText ? " " + response.statusText : ""})`;
     try {
-      response = await fetch(url, {
-        method: "POST",
-        body: formData
-      });
-    } catch (err) {
-      throw new Error(
-        "Unable to reach the image engine. If hosted on a free tier, the backend may be waking up—please retry in a few seconds."
-      );
+      const json = await response.json();
+      return normalizeDetail(json && json.detail, fallback);
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  // Fetch with a timeout that also honours a caller-supplied AbortSignal.
+  async function fetchWithTimeout(url, init, timeoutMs, externalSignal) {
+    const controller = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+    const onAbort = () => controller.abort();
+
+    if (externalSignal) {
+      if (externalSignal.aborted) controller.abort();
+      else externalSignal.addEventListener("abort", onAbort, { once: true });
     }
 
-    if (!response.ok) {
-      let detail = `Server error (${response.status})`;
-      try {
-        const json = await response.json();
-        if (json && json.detail) detail = json.detail;
-      } catch (_) {}
-      throw new Error(detail);
+    try {
+      return await fetch(url, { ...init, signal: controller.signal });
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        const e = new Error(
+          timedOut ? "The request timed out. Please try again." : "Request cancelled."
+        );
+        e.name = timedOut ? "TimeoutError" : "AbortError";
+        throw e;
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+      if (externalSignal) externalSignal.removeEventListener("abort", onAbort);
     }
+  }
+
+  /**
+   * POST multipart form data to the image engine.
+   * @param {string} endpoint e.g. "/compress"
+   * @param {FormData} formData
+   * @param {{signal?: AbortSignal, timeoutMs?: number, retries?: number}} [options]
+   */
+  async function postForm(endpoint, formData, options = {}) {
+    const { signal, timeoutMs = DEFAULTS.timeoutMs, retries = DEFAULTS.retries } = options;
+    const path = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
+    const url = `${getBaseUrl()}${path}`;
+
+    let response;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        response = await fetchWithTimeout(url, { method: "POST", body: formData }, timeoutMs, signal);
+      } catch (err) {
+        if (err.name === "AbortError" || err.name === "TimeoutError") throw err;
+        if (attempt < retries) {
+          await sleep(DEFAULTS.retryDelayMs);
+          continue;
+        }
+        throw new Error(
+          "Unable to reach the image engine. If hosted on a free tier, the backend may be waking up. Please retry in a few seconds."
+        );
+      }
+
+      if (RETRY_STATUS.has(response.status) && attempt < retries) {
+        await sleep(DEFAULTS.retryDelayMs);
+        continue;
+      }
+      break;
+    }
+
+    if (!response.ok) throw new Error(await readError(response));
 
     const blob = await response.blob();
-    const originalSize = Number(response.headers.get("X-Original-Size") || 0);
-    const processedSize = Number(response.headers.get("X-Processed-Size") || blob.size);
-    const savedPercent = Number(response.headers.get("X-Saved-Percent") || 0);
-    const width = Number(response.headers.get("X-Width") || 0);
-    const height = Number(response.headers.get("X-Height") || 0);
-    const outputFormat = response.headers.get("X-Output-Format") || "";
-    const filename = extractFilename(response.headers.get("Content-Disposition"), "optimized-image");
+    const h = response.headers;
+    const originalSize = toNumber(h.get("X-Original-Size"));
+    const processedSize = toNumber(h.get("X-Processed-Size"), blob.size);
+
+    // Prefer the server value; derive it if the header is missing or not exposed via CORS.
+    let savedPercent = toNumber(h.get("X-Saved-Percent"), NaN);
+    if (!Number.isFinite(savedPercent)) {
+      savedPercent = originalSize > 0 ? ((originalSize - processedSize) / originalSize) * 100 : 0;
+    }
 
     return {
       blob,
       objectUrl: URL.createObjectURL(blob),
       originalSize,
       processedSize,
-      savedPercent,
-      width,
-      height,
-      outputFormat,
-      filename
+      savedPercent: Math.round(savedPercent * 100) / 100,
+      width: toNumber(h.get("X-Width")),
+      height: toNumber(h.get("X-Height")),
+      outputFormat: h.get("X-Output-Format") || "",
+      filename: extractFilename(h.get("Content-Disposition"), "optimized-image")
     };
   }
 
-  async function checkHealth() {
+  // Call when a result is no longer displayed to avoid leaking blob memory.
+  function revokeObjectUrl(objectUrl) {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+  }
+
+  async function checkHealth({ timeoutMs = DEFAULTS.healthTimeoutMs, signal } = {}) {
     try {
-      const res = await fetch(`${getBaseUrl()}/health`);
+      const res = await fetchWithTimeout(
+        `${getBaseUrl()}/health`,
+        { cache: "no-store" },
+        timeoutMs,
+        signal
+      );
       return res.ok;
     } catch (_) {
       return false;
     }
   }
 
-  return {
+  return Object.freeze({
     getBaseUrl,
     formatBytes,
     postForm,
+    revokeObjectUrl,
     checkHealth
-  };
+  });
 })();
