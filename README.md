@@ -1,7 +1,8 @@
-# OptiPix — Free Online Image Compressor, Resizer & Converter
+# OptiPix: Free Online Image Compressor, Resizer & Converter
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688?logo=fastapi&logoColor=white)
+![Pillow](https://img.shields.io/badge/Pillow-13-3776AB)
 ![Frontend](https://img.shields.io/badge/Frontend-Vercel-000000?logo=vercel&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-f97316.svg)
 
@@ -38,7 +39,7 @@ No paid APIs, no mandatory subscriptions, and no unnecessary complexity.
 Optimize images without unnecessarily sacrificing visual quality.
 
 - Lossy and lossless compression options.
-- Adjustable quality settings from 10–100.
+- Adjustable quality settings from 10 to 100.
 - JPEG, PNG, WebP, and AVIF support.
 - Original and optimized file-size comparison.
 - Automatic compression statistics.
@@ -110,7 +111,7 @@ Crop images directly in the browser using an interactive selection interface.
 
 Optimize multiple images in a single workflow.
 
-- Upload up to 15 images per batch.
+- Upload up to 15 images per batch, up to 4 MB each on the default Vercel deployment.
 - Process multiple files with bounded concurrency.
 - Individual image optimization results.
 - Per-file compression statistics.
@@ -135,32 +136,32 @@ A clean and intuitive interface designed for desktop, tablet, and mobile devices
 
 ## Supported Image Formats
 
-| Format | Compression | Resizing | Conversion | Transparency |
-|---|---|---|---|---|
-| JPEG / JPG | Yes | Yes | Yes | No |
-| PNG | Yes | Yes | Yes | Yes |
-| WebP | Yes | Yes | Yes | Yes |
-| AVIF | Yes | Yes | Yes | Yes |
+| Format     | Compression | Resizing | Conversion | Transparency |
+| ---------- | ----------- | -------- | ---------- | ------------ |
+| JPEG / JPG | Yes         | Yes      | Yes        | No           |
+| PNG        | Yes         | Yes      | Yes        | Yes          |
+| WebP       | Yes         | Yes      | Yes        | Yes          |
+| AVIF       | Yes         | Yes      | Yes        | Yes          |
 
-Actual encoding capabilities depend on the installed image-processing libraries and their codec support.
+AVIF encoding and decoding are built into Pillow 11.3 and later, so no separate AVIF plugin is required. Actual encoding capabilities still depend on the codec support in the installed Pillow build.
 
 ---
 
 ## Technology Stack
 
-| Component | Technologies |
-|---|---|
-| Backend | Python 3.11+, FastAPI, Uvicorn |
-| Image Processing | Pillow, pillow-avif-plugin |
-| Configuration | Pydantic Settings |
-| Frontend | HTML5, CSS3, Vanilla JavaScript |
-| Styling | Tailwind CSS |
-| Icons | Lucide Icons |
-| API Communication | Fetch API |
-| Testing | Pytest, HTTPX |
-| Frontend Hosting | Vercel |
-| Backend Hosting | Vercel Functions / Render / Hugging Face Spaces |
-| Version Control | Git and GitHub |
+| Component         | Technologies                                    |
+| ----------------- | ----------------------------------------------- |
+| Backend           | Python 3.11+, FastAPI, Uvicorn                  |
+| Image Processing  | Pillow 13 (native AVIF support)                 |
+| Configuration     | Pydantic Settings                               |
+| Frontend          | HTML5, CSS3, Vanilla JavaScript                 |
+| Styling           | Tailwind CSS                                    |
+| Icons             | Lucide Icons                                    |
+| API Communication | Fetch API                                       |
+| Testing           | Pytest, HTTPX                                   |
+| Frontend Hosting  | Vercel                                          |
+| Backend Hosting   | Vercel Functions / Render / Hugging Face Spaces |
+| Version Control   | Git and GitHub                                  |
 
 ---
 
@@ -170,6 +171,9 @@ OptiPix separates its frontend from its FastAPI image-processing API. They can s
 
 ```text
 optipix/
+│
+├── api/
+│   └── index.py
 │
 ├── backend/
 │   ├── app/
@@ -230,7 +234,9 @@ optipix/
 │   └── sitemap.xml
 │
 ├── .gitignore
-└── README.md
+├── README.md
+├── requirements.txt
+└── vercel.json
 ```
 
 ### Architecture Overview
@@ -318,7 +324,7 @@ Access the API documentation:
 
 Open the frontend directory and configure its API endpoint to point to your local backend.
 
-Use a local static development server to serve the frontend.
+Use a local static development server to serve the frontend. On `localhost` the frontend automatically sends API requests to `http://127.0.0.1:8000`. For a separate production API, set `API_BASE_URL` in `frontend/config.js`.
 
 ```bash
 cd frontend
@@ -332,14 +338,14 @@ Open the local URL provided by the development server.
 
 ## API Reference
 
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/health` | Check API availability |
-| POST | `/api/compress` | Compress uploaded images |
-| POST | `/api/resize` | Resize images |
-| POST | `/api/convert` | Convert image formats |
-| POST | `/api/crop` | Crop images |
-| POST | `/api/batch` | Process multiple images |
+| Method | Endpoint        | Description              |
+| ------ | --------------- | ------------------------ |
+| GET    | `/api/health`   | Check API availability   |
+| POST   | `/api/compress` | Compress uploaded images |
+| POST   | `/api/resize`   | Resize images            |
+| POST   | `/api/convert`  | Convert image formats    |
+| POST   | `/api/crop`     | Crop images              |
+| POST   | `/api/batch`    | Process multiple images  |
 
 All image-processing endpoints accept uploaded image data and return processed files or structured batch results, depending on the operation.
 
@@ -351,14 +357,14 @@ Interactive API documentation is available through FastAPI Swagger UI at `/docs`
 
 OptiPix is designed to run using free-tier hosting options, subject to each provider's current usage limits, resource restrictions, and availability.
 
-### Vercel — Frontend and API
+### Vercel: Frontend and API
 
 1. Import the repository into Vercel and keep the project root at the repository root.
-2. Deploy with the included root `vercel.json`; it serves the static pages and runs `api/index.py` as the FastAPI function.
+2. Deploy with the included root `vercel.json`. It serves `frontend/` as static output with extensionless URLs (`.html` and trailing-slash URLs redirect with a 308), routes `/api/*`, `/health`, `/docs`, `/redoc` and `/openapi.json` to the FastAPI function in `api/index.py`, and adds security headers, asset caching, and `no-store` on API responses. Python dependencies come from the root `requirements.txt`.
 3. The Hobby plan accepts request bodies up to 4.5 MB, so OptiPix limits each image to 4 MB. Multiple files are processed one at a time; the ZIP is assembled in browser memory.
 4. Vercel Hobby is free for personal, non-commercial use and has monthly usage limits. See [Vercel's Hobby plan](https://vercel.com/docs/plans/hobby).
 
-### Optional separate backend — Render
+### Optional separate backend: Render
 
 Use this option if you need uploads larger than the Vercel request limit.
 
@@ -377,10 +383,13 @@ pip install -r requirements.txt
 uvicorn app.main:app --host 0.0.0.0 --port $PORT
 ```
 
-6. Add the required environment variables.
+6. Add the required environment variables, including your frontend origin in the CORS settings.
 7. Deploy the service.
+8. Set `API_BASE_URL` in `frontend/config.js` to the service URL.
 
-### Alternative — Hugging Face Spaces
+The API must expose `X-Original-Size`, `X-Processed-Size`, `X-Saved-Percent`, `X-Width`, `X-Height`, `X-Output-Format` and `Content-Disposition` through CORS (`expose_headers`), otherwise the browser cannot read them on a cross-origin request.
+
+### Alternative: Hugging Face Spaces
 
 The backend can also be deployed using a Docker-based Hugging Face Space.
 
@@ -407,6 +416,7 @@ Security measures include:
 - Configurable CORS restrictions.
 - API rate limiting.
 - Secure HTTP response headers.
+- Pinned dependencies. Pillow 13 or newer is required for the 2026 image-parsing security fixes.
 - No dependency on paid third-party image-processing APIs.
 
 ### Zero-Retention Processing
@@ -498,6 +508,6 @@ You are free to use, modify, distribute, and build upon this project in accordan
 
 ---
 
-**OptiPix — Optimize Images. Preserve Quality. Protect Privacy.**
+**OptiPix: Optimize Images. Preserve Quality. Protect Privacy.**
 
 Built with Python and FastAPI.
